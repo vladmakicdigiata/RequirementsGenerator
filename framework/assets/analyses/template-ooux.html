@@ -1,0 +1,658 @@
+<!--
+  ROLE: asset (HTML template). Populated by framework/agents/analyses/ooux-analyser.md.
+
+  Purpose: HTML/CSS skeleton for the canonical OOUX sticky-note column-board.
+  Self-contained (`<!doctype html>` + inlined `<style>` + `<body>`). No external
+  CSS/JS dependencies; viewable by opening `file://` in a browser; shareable
+  with clients without tooling.
+
+  Layout: one `<section class="object-column">` per object, arranged left-to-right
+  via CSS Grid (`repeat(auto-fit, minmax(240px, 1fr))`). Columns auto-wrap to
+  the next row on narrow viewports; no horizontal scroll, no JS.
+
+  Section order (top-to-bottom):
+    0. In plain terms (id="plain-terms") — {{PLAIN_SUMMARY}}: a short human-
+                                           readable lead (what this map is, what
+                                           it found, what to do with it). First
+                                           section, above the overview / meta-grid.
+                                           Per framework/shared/output-readability.md.
+    1. Overview (id="overview")        — title, subtitle, meta-grid.
+    2. TOC (<nav class="toc">)         — static top-level anchors.
+    3. Legend (.legend-bar)            — colour key for the sticky kinds +
+       provenance dots. Directly under the TOC, above the column-board, so the
+       reader has the key before the diagram. (Moved here from the footer.)
+    4. Diagrams (id="diagrams")        — an <h2> heading followed by
+       {{OBJECT_COLUMNS}} inside the sticky-note <div class="object-board">.
+    5. Tabular information (id="tables") — {{REL_MATRIX_BLOCK}}: the
+       relationship matrix. Previously embedded inside diagnostics; now
+       its own section so the canonical table-bucket is non-empty.
+    6. Diagnostics (id="diagnostics")  — <details> wrapper, collapsed
+       by default. Bottom of page; position alone signals auxiliary.
+
+  Placeholders the analyser substitutes (string substitution, all values
+  pre-escaped for HTML):
+
+    {{TITLE}}                  — short title (e.g. "OOUX Object Map — Project X")
+    {{PLAIN_SUMMARY}}          — 2–5 plain-English sentences for the "In plain terms"
+                                 lead block: what this object map is, what it found,
+                                 what to do with it. HTML-escaped. Methodology jargon
+                                 (objects, CTAs, CCPs, relationship/cardinality) glossed
+                                 at first use; client domain terms NOT glossed (GLOSSARY
+                                 methodology owns those). Per
+                                 framework/shared/output-readability.md.
+    {{DOMAIN}}                 — domain string (from requirements §1 if present)
+    {{GENERATED_AT}}           — ISO-8601 UTC timestamp the artefact was rendered
+    {{REQUIREMENTS_SHA256}}    — sha256 of generated-docs/requirements/requirements-prototype.md at read time
+    {{OBJECT_COUNT}}           — total objects on the map
+    {{RELATIONSHIP_COUNT}}     — total recorded relationships (matrix-unique)
+    {{CTA_COUNT}}              — total CTAs across all objects
+    {{ATTRIBUTE_COUNT}}        — total attributes across all objects
+    {{CCP_COUNT}}              — total CCP-marked attributes
+    {{DIAGNOSTICS_BLOCK}}      — pre-rendered HTML block per DIAGNOSTICS SCHEMA below.
+                                 Diagnostics no longer contains the rel-matrix;
+                                 it has been promoted to its own placeholder.
+    {{OBJECT_COLUMNS}}         — pre-rendered <section class="object-column">
+                                 blocks per the OBJECT COLUMN SCHEMA below.
+    {{REL_MATRIX_BLOCK}}       — pre-rendered <section class="rel-matrix-block">
+                                 per REL MATRIX SCHEMA below.
+
+  Output: generated-docs/analyse-requirements/OOUX/ooux-object-map.html.
+
+  OBJECT COLUMN SCHEMA — each column the analyser emits has the shape:
+
+      <section id="obj-<slug>" class="object-column" aria-labelledby="obj-<slug>-name">
+
+        <header class="sticky object-header">
+          <span class="provenance provenance-<from-domain-model|derived>"
+                title="..." aria-hidden="true">●</span>
+          <span id="obj-<slug>-name" class="object-name">{{object_name}}</span>
+          <span class="derived-source" data-source="{{section}}" hidden></span>
+        </header>
+
+        <ul class="sticky-stack core-content" aria-label="Core content (CCP)">
+          <li class="sticky core ccp-highlight">
+            <span class="attr">{{name}}</span><span class="ccp-marker">CCP</span>
+          </li>
+        </ul>
+
+        <ul class="sticky-stack metadata" aria-label="Metadata">
+          <li class="sticky meta"><span class="attr">{{name}}</span></li>
+        </ul>
+
+        <ul class="sticky-stack nested-refs" aria-label="Nested object references">
+          <li class="sticky nested-relationship">
+            <span class="rel-label">{{label}}</span>
+            <a href="#obj-{{target-slug}}" class="rel-target">{{target}}</a>
+            <span class="rel-cardinality">{{1:1|1:N|N:M}}</span>
+          </li>
+        </ul>
+
+        <ul class="sticky-stack ctas" aria-label="CTAs">
+          <li class="sticky cta">{{verb-phrase}}</li>
+        </ul>
+
+      </section>
+
+  Within every column the five sticky stacks render in fixed order:
+    Object header → Core content (CCP) → Metadata (non-CCP) → Nested refs → CTAs.
+  The object name is always the first item in the column.
+  Empty stacks render with the `hidden` attribute so the column rhythm is
+  preserved without empty whitespace.
+
+  DIAGNOSTICS SCHEMA — the analyser's {{DIAGNOSTICS_BLOCK}} substitutes a
+  single <section class="diagnostics">. The template wraps the placeholder in
+  a <details class="diagnostics-toggle"> element (collapsed by default) so the
+  diagnostics section is hidden behind a toggle and only revealed on click.
+  The analyser does not emit the <details>/<summary> wrapper — it is template
+  scaffolding. The inner section contains, in order:
+
+      <section class="diagnostics">
+        <h2>Diagnostics</h2>
+        <p>OOUX object map — N objects.</p>
+        <p>Provenance: X from domain model, Y derived.</p>
+        <ul>
+          <li class="check-pass|check-fail">Check 1 — Every Object has ≥1 CTA.</li>
+          ... (all 7 checks listed in order)
+        </ul>
+        <!-- Override-only: flagged-items <ul> per failed check. -->
+      </section>
+
+  REL MATRIX SCHEMA — the analyser's {{REL_MATRIX_BLOCK}} substitutes a
+  single <section class="rel-matrix-block"> containing the relationship matrix
+  (one row per recorded relationship, matrix-unique). Sits in its own
+  "Tabular information" section, not inside diagnostics.
+
+      <section class="rel-matrix-block">
+        <h2>Relationship matrix</h2>
+        <p>One row per recorded relationship across the object map.</p>
+        <table class="rel-matrix">
+          <thead>
+            <tr><th>Source</th><th>Label</th><th>Target</th><th>Cardinality</th><th>Nested?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>...</td><td>...</td><td>...</td><td>1:N</td><td class="nested-yes|nested-no">yes|no</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+  CSS classes used by the analyser:
+    .ccp-highlight        — applied to any <li> attribute that is a Core
+                            Content Priority (renders on the .sticky.core stack).
+    .nested-relationship  — applied to any <li> in the .nested-refs stack;
+                            signals "this relationship is also expressed as a
+                            nested attribute reference on this object".
+    .rev-marker           — applied to any cell or item the analyser flagged
+                            for review on this run (failed quality check or
+                            provenance warning).
+    .provenance-from-domain-model
+    .provenance-derived   — provenance dots on each object header.
+
+  Content TBD-able by the analyser:
+    The diagnostics block, the column count, and the per-column sticky content
+    are fully driven by the analyser. The CSS below is fixed scaffolding and
+    should not be edited by the analyser — only the {{placeholders}} above are
+    substituted.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{TITLE}}</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --fg: #1a1a1a;
+      --muted: #5a5a5a;
+      --border: #d4d4d4;
+      --border-strong: #8a8a8a;
+      --col-bg: #ffffff;
+      --sticky-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04);
+
+      --cta-bg: #c8e6b2;     --cta-border: #7fb069;   --cta-fg: #1f3d12;
+      --obj-bg: #b9d7f0;     --obj-border: #4f8fbf;   --obj-fg: #0c2a44;
+      --core-bg: #fff3a8;    --core-border: #e0c34a;  --core-fg: #4a3a00;
+      --meta-bg: #f6c6d5;    --meta-border: #c97a92;  --meta-fg: #4a1a2a;
+      --nested-bg: #dbe9f7;  --nested-border: #4f8fbf;--nested-fg: #0c2a44;
+
+      --prov-domain: #2a8a2a;
+      --prov-derived: #b86a00;
+      --rev-bg: #ffeaea;     --rev-border: #d44a4a;   --rev-fg: #8a1a1a;
+      --header-bg: #efefef;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 0 4px 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0 0 24px 0;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px 24px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      margin-bottom: 24px;
+      font-size: 13px;
+    }
+
+    .meta-grid dt {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0;
+    }
+
+    .meta-grid dd {
+      margin: 0 0 6px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    details.diagnostics-toggle {
+      margin-bottom: 24px;
+    }
+    details.diagnostics-toggle > summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--fg);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    details.diagnostics-toggle > summary::-webkit-details-marker { display: none; }
+    details.diagnostics-toggle > summary::before {
+      content: "▶";
+      font-size: 10px;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+      display: inline-block;
+    }
+    details.diagnostics-toggle[open] > summary {
+      border-radius: 6px 6px 0 0;
+      border-bottom: none;
+    }
+    details.diagnostics-toggle[open] > summary::before {
+      transform: rotate(90deg);
+    }
+
+    .diagnostics {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      margin-bottom: 24px;
+    }
+    details.diagnostics-toggle > .diagnostics {
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      margin-bottom: 0;
+    }
+    details.diagnostics-toggle > .diagnostics > h2 {
+      /* The <summary> already labels the section; avoid a duplicated heading. */
+      display: none;
+    }
+
+    .diagnostics h2 {
+      font-size: 16px;
+      margin: 0 0 8px 0;
+    }
+
+    .diagnostics > ul {
+      margin: 0 0 12px 0;
+      padding-left: 20px;
+    }
+
+    .diagnostics .check-pass::before { content: "PASS "; color: var(--prov-domain); font-weight: 600; }
+    .diagnostics .check-fail::before { content: "FAIL "; color: var(--rev-fg); font-weight: 600; }
+
+    /* ------- relationship matrix (own section) ------- */
+
+    .rel-matrix-block {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      margin-bottom: 24px;
+    }
+    .rel-matrix-block h2 {
+      font-size: 16px;
+      margin: 0 0 8px 0;
+    }
+    .rel-matrix-block > p {
+      margin: 0 0 12px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    table.rel-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      font-size: 12px;
+    }
+    table.rel-matrix th,
+    table.rel-matrix td {
+      padding: 6px 8px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    table.rel-matrix thead th {
+      background: var(--header-bg);
+      font-weight: 600;
+      border-top: none;
+      border-bottom: 2px solid var(--border-strong);
+    }
+    table.rel-matrix td.nested-yes { color: var(--nested-fg); font-weight: 600; }
+    table.rel-matrix td.nested-no  { color: var(--muted); }
+
+    /* ------- table of contents ------- */
+
+    .toc {
+      margin: 0 0 24px 0;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .toc ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 18px;
+      counter-reset: toc-item;
+    }
+    .toc li { counter-increment: toc-item; }
+    .toc li::before {
+      content: counter(toc-item) ". ";
+      color: var(--muted);
+      margin-right: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .toc a {
+      color: var(--fg);
+      text-decoration: none;
+      border-bottom: 1px dotted var(--border-strong);
+    }
+    .toc a:hover { border-bottom-color: var(--fg); }
+
+    /* ------- column-board layout ------- */
+
+    #diagrams > h2 { font-size: 16px; margin: 0 0 8px 0; }
+
+    .object-board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .object-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 8px;
+      background: var(--col-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .sticky-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .sticky-stack[hidden] { display: none; }
+
+    .sticky {
+      padding: 8px 10px;
+      border-radius: 4px;
+      border-left: 3px solid transparent;
+      box-shadow: var(--sticky-shadow);
+      font-size: 13px;
+      line-height: 1.35;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .sticky.cta {
+      background: var(--cta-bg);
+      border-left-color: var(--cta-border);
+      color: var(--cta-fg);
+      font-weight: 500;
+    }
+
+    header.sticky.object-header {
+      background: var(--obj-bg);
+      border-left-color: var(--obj-border);
+      color: var(--obj-fg);
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sticky.core {
+      background: var(--core-bg);
+      border-left-color: var(--core-border);
+      color: var(--core-fg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sticky.meta {
+      background: var(--meta-bg);
+      border-left-color: var(--meta-border);
+      color: var(--meta-fg);
+    }
+
+    .sticky.nested-relationship {
+      background: var(--nested-bg);
+      border: 1px dashed var(--nested-border);
+      border-left: 3px dashed var(--nested-border);
+      color: var(--nested-fg);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+    }
+
+    .provenance {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      vertical-align: middle;
+      font-size: 0;
+      line-height: 0;
+      flex: 0 0 auto;
+    }
+    .provenance-from-domain-model { background: var(--prov-domain); }
+    .provenance-derived           { background: var(--prov-derived); }
+
+    .rel-label {
+      font-style: italic;
+      color: var(--muted);
+    }
+    .rel-cardinality {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--nested-fg);
+      border: 1px solid var(--nested-border);
+      border-radius: 4px;
+      background: #fff;
+    }
+    .rel-target {
+      color: var(--nested-fg);
+      text-decoration: underline;
+      text-decoration-color: var(--nested-border);
+      font-weight: 600;
+    }
+    .rel-target:hover { text-decoration-color: var(--fg); }
+
+    .ccp-marker {
+      display: inline-block;
+      padding: 0 5px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #fff;
+      background: var(--core-border);
+      border-radius: 3px;
+      flex: 0 0 auto;
+    }
+
+    .stack-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 4px 0 -2px 2px;
+    }
+
+    .rev-marker,
+    .sticky.rev-marker {
+      background: var(--rev-bg);
+      border-color: var(--rev-border);
+      color: var(--rev-fg);
+    }
+
+    /* ------- in plain terms (human-readable lead) ------- */
+    #plain-terms { margin: 0 0 24px 0; padding: 14px 18px; background: #f0f7ff; border: 1px solid var(--obj-border); border-left: 4px solid var(--obj-border); border-radius: 6px; }
+    #plain-terms h2 { margin: 0 0 6px 0; font-size: 15px; }
+    #plain-terms p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--fg); }
+
+    /* ------- legend (colour key, directly under the TOC) ------- */
+
+    .legend-bar {
+      margin: 0 0 24px 0;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .legend-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border-left: 3px solid transparent;
+    }
+    .legend-swatch.s-cta    { background: var(--cta-bg);    border-left-color: var(--cta-border); }
+    .legend-swatch.s-obj    { background: var(--obj-bg);    border-left-color: var(--obj-border); }
+    .legend-swatch.s-core   { background: var(--core-bg);   border-left-color: var(--core-border); }
+    .legend-swatch.s-meta   { background: var(--meta-bg);   border-left-color: var(--meta-border); }
+    .legend-swatch.s-nested { background: var(--nested-bg); border: 1px dashed var(--nested-border); border-left: 3px dashed var(--nested-border); }
+    .legend .provenance { vertical-align: -1px; }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+    }
+    footer .credit { margin-top: 0; text-align: right; }
+
+    @media print {
+      body { background: #fff; }
+      main { padding: 0; }
+      .object-board { gap: 8px; }
+      .object-column { break-inside: avoid; }
+      .sticky { box-shadow: none; }
+      .toc { display: none; }
+      details.diagnostics-toggle { display: none; }
+      .rel-matrix-block { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="plain-terms" aria-label="In plain terms">
+      <h2>In plain terms</h2>
+      <p>{{PLAIN_SUMMARY}}</p>
+    </section>
+
+    <section id="overview">
+      <h1>{{TITLE}}</h1>
+      <p class="subtitle">OOUX object map — sticky-board (one column per object: Object · Core content · Metadata · Nested refs · CTAs).</p>
+
+      <dl class="meta-grid">
+        <div><dt>Domain</dt><dd>{{DOMAIN}}</dd></div>
+        <div><dt>Generated</dt><dd>{{GENERATED_AT}}</dd></div>
+        <div><dt>Source SHA-256</dt><dd>{{REQUIREMENTS_SHA256}}</dd></div>
+        <div><dt>Objects</dt><dd>{{OBJECT_COUNT}}</dd></div>
+        <div><dt>Relationships</dt><dd>{{RELATIONSHIP_COUNT}}</dd></div>
+        <div><dt>CTAs</dt><dd>{{CTA_COUNT}}</dd></div>
+        <div><dt>Attributes</dt><dd>{{ATTRIBUTE_COUNT}}</dd></div>
+        <div><dt>CCPs</dt><dd>{{CCP_COUNT}}</dd></div>
+      </dl>
+    </section>
+
+    <nav class="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#plain-terms">In plain terms</a></li>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#diagrams">Object column-board</a></li>
+        <li><a href="#tables">Tabular information</a></li>
+        <li><a href="#diagnostics">Diagnostics</a></li>
+      </ol>
+    </nav>
+
+    <section class="legend-bar" aria-label="Legend">
+      <div class="legend">
+        <span class="legend-item"><span class="legend-swatch s-obj" aria-hidden="true"></span> Object</span>
+        <span class="legend-item"><span class="legend-swatch s-core" aria-hidden="true"></span> Core content (CCP)</span>
+        <span class="legend-item"><span class="legend-swatch s-meta" aria-hidden="true"></span> Metadata</span>
+        <span class="legend-item"><span class="legend-swatch s-nested" aria-hidden="true"></span> Nested object reference</span>
+        <span class="legend-item"><span class="legend-swatch s-cta" aria-hidden="true"></span> CTA (verb)</span>
+        <span class="legend-item"><span class="provenance provenance-from-domain-model" aria-hidden="true"></span> from §2.1</span>
+        <span class="legend-item"><span class="provenance provenance-derived" aria-hidden="true"></span> derived</span>
+      </div>
+    </section>
+
+    <section id="diagrams" aria-label="OOUX object map">
+      <h2>Object column-board</h2>
+      <div class="object-board">
+        {{OBJECT_COLUMNS}}
+      </div>
+    </section>
+
+    <section id="tables" aria-label="Tabular information">
+      {{REL_MATRIX_BLOCK}}
+    </section>
+
+    <details id="diagnostics" class="diagnostics-toggle">
+      <summary>Diagnostics</summary>
+      {{DIAGNOSTICS_BLOCK}}
+    </details>
+
+    <footer>
+      <div class="credit">Generated by `framework/agents/analyses/ooux-analyser.md`.</div>
+    </footer>
+  </main>
+</body>
+</html>

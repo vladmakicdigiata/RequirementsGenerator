@@ -1,0 +1,1054 @@
+<!--
+  ROLE: asset (HTML template). Populated by framework/agents/analyses-inputs/opportunity-solution-trees-analyser.md.
+
+  Purpose: HTML/CSS skeleton for the inputs-side Opportunity Solution Tree
+  (Teresa Torres, "Continuous Discovery Habits", forward discovery from raw
+  consultant inputs). Combines a pre-rendered self-contained layered SVG
+  discovery-tree diagram (the "MUST contain a diagram" deliverable — ONE inline
+  <svg> in which the analyser places every node AND every edge in a single
+  coordinate space, computed at render time; NO client-side Mermaid runtime)
+  with the candidate-requirements bridge, the coverage diagnostics, and an
+  embedded JSON body block (the machine-readable model).
+
+  Why one self-contained SVG (not an absolute SVG overlay on flowed cards): an
+  overlay's hand-authored coordinates cannot align with CSS-flowed cards in a
+  no-JS document (the analyser cannot know the render-time viewport width, so
+  it cannot predict card wrapping or container height) — so the edges drift off
+  their nodes. Drawing the nodes and edges in the SAME <svg> coordinate space
+  makes every edge meet its node by construction, at any node count; small
+  arithmetic slips merely nudge a node, they never detach an edge.
+
+  Self-contained (`<!doctype html>` + ONE inlined `<style>` + `<body>`). No
+  external CSS/JS dependencies, no CDN, no `<script>` behaviour, no inline
+  Mermaid runtime; viewable by opening `file://` in a browser; prints to PDF;
+  shareable with clients without tooling. The Mermaid source is embedded as
+  text inside `<pre class="mermaid-source">` for export only; the rendered
+  visual is the pre-rendered inline layered SVG tree diagram in #diagrams.
+
+  Re-ingestion into /requirements does NOT go through this HTML: the Accept & use
+  handback option writes a Markdown re-ingestion extract instead
+  (framework/skills/write-reingestion-extract.md). The blocks below serve the
+  reader and export:
+  - The pre-rendered layered SVG tree diagram carries the visible diagram.
+  - The Mermaid block (inside <pre class="mermaid-source">) survives HTML->MD
+    as a fenced ```mermaid code block — the export/re-ingestion adjunct.
+  - The embedded JSON body block (inside
+    <pre><code class="language-json" id="opportunity-solution-tree-body">)
+    survives as a fenced ```json code block. This is the load-bearing
+    machine-readable contract — the <script type="application/json"> meta
+    block in <head> is stripped by markitdown and is only used by the
+    drift-detection logic on subsequent inputs-side OST runs.
+  - Inline [SRC: <filename>] markers in card / row content survive as plain
+    text. No [AI-SUGGESTED] markers — OST is extraction, not inference.
+
+  Section order (top-to-bottom):
+    0. In plain terms (id="plain-terms")      — {{PLAIN_SUMMARY}}: a 2–5 sentence
+                                                 plain-English lead (what this
+                                                 analysis is, what it found, what
+                                                 to do with it). First section,
+                                                 above the meta-grid. Per
+                                                 framework/shared/output-readability.md.
+    1. Overview (id="overview")               — title, subtitle, meta-grid
+                                                 (Domain, Generated, Manifest
+                                                 SHA-256, Run #, counts).
+    2. TOC (<nav class="toc">)                — sticky top-level anchors.
+    2b. Legend (.legend-bar)                  — colour key, directly under the
+                                                 TOC (first item after the nav).
+    3. Diagrams (id="diagrams")               — {{TREE}} (pre-rendered layered
+                                                 SVG tree diagram: nodes + edges
+                                                 in one coordinate space)
+                                                 + {{TREE_MERMAID}} (adjacent
+                                                 collapsed mermaid-source <details>).
+    4. Outcome + candidates (id="outcomes")   — {{OUTCOME_BLOCK}} +
+                                                 {{CANDIDATE_OUTCOMES_BLOCK}}.
+    5. Opportunities (id="opportunities")     — {{OPPORTUNITIES_BLOCK}}.
+    6. Solutions (id="solutions")             — {{SOLUTIONS_BLOCK}}.
+    7. Assumption tests (id="assumption-tests") — {{ASSUMPTION_TESTS_BLOCK}}.
+    8. Candidate requirements (id="candidates") — {{CANDIDATES_BLOCK}}: the
+                                                 per-Opportunity requirement bridge.
+    9. Coverage diagnostics (id="coverage")   — {{COVERAGE_BLOCK}}: orphan /
+                                                 unaddressed / weakly-anchored /
+                                                 contradictions.
+   10. Body (id="opportunity-solution-tree-body-section")
+                                              — {{BODY_JSON_BLOCK}}: the
+                                                 machine-readable JSON model +
+                                                 candidate-requirement seeds.
+                                                 The machine-readable model.
+   11. Diagnostics (id="diagnostics")         — <details> wrapper, collapsed by
+                                                 default. Source roster
+                                                 (consumed/skipped) +
+                                                 manifest-fingerprint + gate
+                                                 results + run history.
+   12. Downstream-use footer                  — <details class="downstream-toggle">
+                                                 collapsed by default. Re-ingestion
+                                                 instructions (Accept & use writes
+                                                 the Markdown extract). Machinery prose
+                                                 kept out of the main reading flow.
+
+  Placeholders the analyser substitutes (string substitution; all text values
+  pre-escaped for HTML; JSON inside <pre><code> escaped as plain text; Mermaid
+  inside <pre class="mermaid-source"> kept literal beyond `<`, `>`, `&` so node
+  syntax survives; SVG <text> XML-escaped):
+
+    {{PLAIN_SUMMARY}}               — 2–5 plain-English sentences for the "In plain terms"
+                                      lead block: what this analysis is, what it found,
+                                      what to do with it. HTML-escaped. Methodology
+                                      jargon (outcome, opportunity, solution,
+                                      experiment/assumption test, tree) glossed at first
+                                      use; client domain terms NOT glossed (the GLOSSARY
+                                      methodology owns those). Per
+                                      framework/shared/output-readability.md.
+    {{TITLE}}                       — short title (e.g. "Opportunity Solution Tree (inputs) — Project X").
+    {{DOMAIN}}                      — domain string (from manifest meta if declared, else
+                                      "(not declared in manifest)").
+    {{GENERATED_AT}}                — ISO-8601 UTC timestamp the artefact was rendered.
+    {{MANIFEST_SHA256}}             — sha256 of generated-docs/requirements/source-manifest.json at read time.
+    {{RUN_COUNT}}                   — integer >= 1, increments per run.
+    {{OUTCOME_CLASS}}               — "business-outcome" | "product-outcome" | "traction-metric".
+    {{CANDIDATE_OUTCOME_COUNT}}     — non-primary outcome candidates preserved.
+    {{OPPORTUNITY_COUNT}}           — total Opportunities on the tree.
+    {{SOLUTION_COUNT}}              — total Solutions on the tree.
+    {{ASSUMPTION_TEST_COUNT}}       — total Assumption Tests (0 -> "absent" placeholder).
+    {{ORPHAN_SOLUTION_COUNT}}       — Solutions under the sentinel Op-?.
+    {{UNADDRESSED_OPPORTUNITY_COUNT}} — Opportunities with no source-grounded Solution children.
+    {{WEAKLY_ANCHORED_COUNT}}       — Opportunities with no keyword overlap with primary Outcome.
+    {{CONTRADICTION_COUNT}}         — contradiction pairs flagged.
+    {{CANDIDATE_REQ_COUNT}}         — candidate-requirement lines across all Opportunities.
+    {{CONSUMED_ROW_COUNT}}          — number of manifest rows consumed.
+    {{SKIPPED_ROW_COUNT}}           — number of manifest rows skipped (Unsupported tier).
+    {{TREE}}                        — pre-rendered <section class="tree-wrap">
+                                      containing ONE inline <svg class="tree-svg">
+                                      whose <path class="edge …"> connectors and
+                                      <g class="node …"> node boxes share a single
+                                      viewBox coordinate space (see TREE SVG SCHEMA).
+    {{TREE_MERMAID}}                — pre-rendered <details class="mermaid-block"> containing
+                                      <pre class="mermaid-source"> with the `graph TD`
+                                      tree source (export / re-ingestion adjunct).
+    {{OUTCOME_BLOCK}}               — pre-rendered <article class="outcome-card"> (primary root).
+    {{CANDIDATE_OUTCOMES_BLOCK}}    — pre-rendered candidate-outcome blocks, or empty.
+    {{OPPORTUNITIES_BLOCK}}         — pre-rendered <article class="opportunity-card"> blocks,
+                                      alphabetical by <actor> — <need clause>.
+    {{SOLUTIONS_BLOCK}}             — pre-rendered solution groups (by parent Opportunity +
+                                      sentinel orphan group).
+    {{ASSUMPTION_TESTS_BLOCK}}      — pre-rendered assumption-test groups OR the
+                                      absent-layer placeholder.
+    {{CANDIDATES_BLOCK}}            — pre-rendered per-Opportunity candidate-requirement
+                                      bridge sub-sections.
+    {{COVERAGE_BLOCK}}              — pre-rendered orphan / unaddressed / weakly-anchored /
+                                      contradiction sub-lists.
+    {{BODY_JSON_BLOCK}}             — pre-rendered
+                                      <section id="opportunity-solution-tree-body-section">
+                                      containing a single <pre><code
+                                      class="language-json" id="opportunity-solution-tree-body">.
+    {{DIAGNOSTICS_BLOCK}}           — pre-rendered <section class="diagnostics"> (source
+                                      roster, manifest fingerprint, gate results, run history).
+
+  Output: generated-docs/analyse-inputs/OPPORTUNITY-SOLUTION-TREES/opportunity-solution-tree.html.
+
+  TREE SVG SCHEMA — the analyser emits ONE inline <svg class="tree-svg"> inside
+  the <section class="tree-wrap">. Nodes and edges live in the SAME viewBox
+  coordinate space (this is the whole point: an edge cannot drift off its node
+  because both are placed in the same space). Edges are emitted FIRST so they
+  paint under the node boxes. Full text / [SRC: <filename>] / extracts / flags
+  for every node live in the #outcomes / #opportunities / #solutions /
+  #assumption-tests body sections below; the SVG node labels are terse (id +
+  short label). Layout is a four-row layered tree (three rows when Layer 4 is
+  absent): row 0 Outcome, row 1 Opportunities (+ the orphan sentinel last, if
+  orphans exist), row 2 Solutions, row 3 Assumption Tests.
+
+  DETERMINISTIC LAYOUT — computed by framework/skills/render-layered-tree-svg.md
+  (the canonical layered-tree layout: centred rows, a single viewBox, and
+  vertical-S cubic edges d="M p.cx p.bottom C p.cx my c.cx my c.cx c.top",
+  my=(p.bottom+c.top)/2; constants boxW=170 boxH=52 hGap=18 vGap=72 marginX=24
+  marginY=20, numRows 3 or 4). The analyser calls that skill in render Step 10-B;
+  exact pixel values may vary, alignment does not — edges are derived from the
+  same node centres they connect. The <svg> carries width="{W}" height="{H}"
+  viewBox="0 0 {W} {H}" (natural px, default preserveAspectRatio) so the
+  .tree-wrap scrolls horizontally for wide trees rather than distorting;
+  @media print scales it to page width.
+
+      <section class="tree-wrap" aria-label="Opportunity Solution Tree (from inputs)">
+        <svg class="tree-svg" role="img" width="{W}" height="{H}" viewBox="0 0 {W} {H}"
+             aria-label="Opportunity solution tree: 1 outcome, {N} opportunities, {M} solutions, {K} assumption tests">
+
+          <!-- 1. EDGES first (paint under nodes). One <path> per laddering edge: -->
+          <path class="edge edge-out-opp" d="M … C …"/>   <!-- Outcome -> Opportunity -->
+          <path class="edge edge-opp-sol" d="M … C …"/>   <!-- Opportunity -> Solution -->
+          <path class="edge edge-opp-sol edge-orphan" d="M … C …"/> <!-- sentinel -> orphan Solution (dashed) -->
+          <path class="edge edge-sol-asm" d="M … C …"/>   <!-- Solution -> Assumption Test -->
+          <path class="edge edge-sol-asm edge-orphan" d="M … C …"/> <!-- Outcome -> global Assumption Test (dashed) -->
+
+          <!-- 2. LEFT-MARGIN row labels (optional, one per present row), at x=4: -->
+          <text class="layer-label" x="4" y="{row0.ny + boxH/2}">Outcome</text>
+          <text class="layer-label" x="4" y="{row1.ny + boxH/2}">Opportunities</text>
+          <text class="layer-label" x="4" y="{row2.ny + boxH/2}">Solutions</text>
+          <text class="layer-label" x="4" y="{row3.ny + boxH/2}">Assumption Tests</text>
+
+          <!-- 3. NODES. One <g class="node node-<layer> [flagged]"> per node.
+               Geometry as attributes; fill/stroke via the .node-<layer> classes.
+               node-id = the stable id (Out-1 / Op-NN / S-NN / A-NN);
+               node-label = up to 2 <tspan> lines, each truncated to ~24 chars + … -->
+          <g class="node node-outcome">
+            <rect x="{nx}" y="{ny}" width="170" height="52" rx="6"/>
+            <text class="node-id"    x="{nx+8}" y="{ny+15}">Out-1</text>
+            <text class="node-label" x="{nx+8}" y="{ny+31}"><tspan>{outcome head line 1}</tspan><tspan x="{nx+8}" dy="14">{line 2}</tspan></text>
+          </g>
+          <g class="node node-opportunity flagged">   <!-- .flagged only if UNADDRESSED or WEAKLY-ANCHORED -->
+            <rect x="{nx}" y="{ny}" width="170" height="52" rx="6"/>
+            <text class="node-id"    x="{nx+8}" y="{ny+15}">Op-NN</text>
+            <text class="node-label" x="{nx+8}" y="{ny+31}"><tspan>{actor — need head}</tspan></text>
+          </g>
+          <g class="node node-sentinel">              <!-- orphan-Solutions parent; only when orphans exist -->
+            <rect x="{nx}" y="{ny}" width="170" height="52" rx="6"/>
+            <text class="node-id"    x="{nx+8}" y="{ny+15}">Op-?</text>
+            <text class="node-label" x="{nx+8}" y="{ny+31}"><tspan>(none stated in inputs)</tspan></text>
+          </g>
+          <g class="node node-solution flagged">       <!-- .flagged only if ORPHAN-SOLUTION -->
+            <rect x="{nx}" y="{ny}" width="170" height="52" rx="6"/>
+            <text class="node-id"    x="{nx+8}" y="{ny+15}">S-NN</text>
+            <text class="node-label" x="{nx+8}" y="{ny+31}"><tspan>{solution head}</tspan></text>
+          </g>
+          <g class="node node-assumption">
+            <rect x="{nx}" y="{ny}" width="170" height="52" rx="6"/>
+            <text class="node-id"    x="{nx+8}" y="{ny+15}">A-NN</text>
+            <text class="node-label" x="{nx+8}" y="{ny+31}"><tspan>{test head} ({category})</tspan></text>
+          </g>
+        </svg>
+      </section>
+
+  When Layer 4 is absent the analyser emits only rows 0–2 (numRows=3) and no
+  node-assumption groups; the absent-layer placeholder line is rendered by the
+  #assumption-tests body section (<p class="layer-placeholder">), NOT inside the
+  SVG. Candidate outcomes are NEVER nodes in this SVG (one root only).
+
+  TREE MERMAID SCHEMA — {{TREE_MERMAID}} substitutes:
+
+      <details class="mermaid-block">
+        <summary>Opportunity-solution-tree Mermaid source (export / re-ingestion adjunct)</summary>
+        <p class="mermaid-caption">
+          Copy this block into <a href="https://mermaid.live">mermaid.live</a> or run
+          <code>mmdc -i &lt;source.mmd&gt; -o &lt;diagram.svg&gt;</code> to view rendered.
+          The pre-rendered layered SVG tree diagram above is the in-page diagram; this Mermaid source is an export copy.
+        </p>
+        <pre class="mermaid-source">{{mermaid-source}}</pre>
+      </details>
+
+  OUTCOME / CANDIDATE-OUTCOMES SCHEMA — {{OUTCOME_BLOCK}} substitutes one
+  <article class="outcome-card"> for the primary root; {{CANDIDATE_OUTCOMES_BLOCK}}
+  substitutes zero or more <article class="candidate-outcome-card"> each carrying a
+  [CANDIDATE-OUTCOME] marker (empty when only one candidate emerged from Round 1).
+
+  OPPORTUNITIES SCHEMA — {{OPPORTUNITIES_BLOCK}} substitutes one
+  <article class="opportunity-card"> per Opportunity, alphabetical, each carrying:
+  the canonical-form sentence, supporting verbatim extracts (each ending in
+  [SRC: <filename>]), a "Provenance: from-inputs" line, a cross-source indicator,
+  and any [UNADDRESSED] / [WEAKLY-ANCHORED] flags.
+
+  SOLUTIONS SCHEMA — {{SOLUTIONS_BLOCK}} substitutes solution groups by parent
+  Opportunity plus a final sentinel group ([ORPHAN-SOLUTION] Under Op-?) collecting
+  orphans (only when orphans exist).
+
+  ASSUMPTION-TESTS SCHEMA — {{ASSUMPTION_TESTS_BLOCK}} substitutes assumption-test
+  groups by parent Solution plus a global group; OR the single absent-layer placeholder.
+
+  CANDIDATES SCHEMA — {{CANDIDATES_BLOCK}} substitutes one sub-section per
+  Opportunity (alphabetical); each is a bullet list of
+  "The system should <verb object> so that <outcome>." lines ending in
+  [SRC: <filename>]; [UNADDRESSED] Opportunities emit the single
+  recommend-elicit-solution advisory bullet.
+
+  COVERAGE SCHEMA — {{COVERAGE_BLOCK}} substitutes four sub-lists (orphan solutions /
+  unaddressed opportunities / weakly-anchored opportunities / contradictions); each
+  empty list emits a single italic "(no entries this run)" line.
+
+  BODY JSON BLOCK SCHEMA — {{BODY_JSON_BLOCK}} substitutes:
+
+      <section id="opportunity-solution-tree-body-section" aria-labelledby="opportunity-solution-tree-body-title">
+        <h2 id="opportunity-solution-tree-body-title">Opportunity solution tree (machine-readable)</h2>
+        <p class="caption">
+          The full tree model in JSON — outcome, opportunities, solutions, assumption
+          tests, laddering edges, candidate-requirement seeds. It is the same model <strong>Accept &amp; use</strong> renders into the Markdown re-ingestion extract (candidate-requirements bridge included).
+        </p>
+        <pre><code class="language-json" id="opportunity-solution-tree-body">{{opportunity_solution_tree_json}}</code></pre>
+      </section>
+
+  JSON SCHEMA — the block carries (minimum): schema_version, generated_at,
+  manifest_sha256, run_count, domain, source_roster {consumed[], skipped[]},
+  primary_outcome, candidate_outcomes[], opportunities[] (id, actor, need_clause,
+  source_filenames, cross_source, flags[]), solutions[] (id, text, parent_opportunity_id,
+  source_filenames, orphan), assumption_tests[] (id, text, category, parent, global),
+  laddering_edges[], candidate_requirements[] (opportunity_id, line, source_filenames),
+  coverage_diagnostics {orphan_solutions[], unaddressed[], weakly_anchored[],
+  contradictions[]}, quality_gates[].
+
+  DIAGNOSTICS SCHEMA — the analyser's {{DIAGNOSTICS_BLOCK}} substitutes a
+  single <section class="diagnostics">. The template wraps the placeholder in a
+  <details class="diagnostics-toggle"> element (collapsed by default). The inner
+  section contains, in order:
+
+      <section class="diagnostics">
+        <h2>Diagnostics</h2>
+        <p>Opportunity solution tree (from inputs) — N Opportunities, M Solutions, K Assumption Tests.</p>
+        <p>Manifest fingerprint: <code>{{MANIFEST_SHA256}}</code> — run #{{RUN_COUNT}}.</p>
+
+        <h3>Source roster — Consumed</h3>
+        <table class="source-table consumed">
+          <thead><tr><th>Filename</th><th>Tier</th><th>SHA-256</th><th>Node-count</th></tr></thead>
+          <tbody><tr><td>{{filename}}</td><td>{{tier}}</td><td class="sha">{{sha256_8}}</td><td class="count">{{n}}</td></tr></tbody>
+        </table>
+
+        <h3>Source roster — Skipped</h3>
+        <table class="source-table skipped">
+          <thead><tr><th>Filename</th><th>Reason</th></tr></thead>
+          <tbody><tr><td>{{filename}}</td><td>{{reason}}</td></tr>
+            <!-- If empty: <tr><td colspan="2" class="empty">(no skipped rows this run)</td></tr> -->
+          </tbody>
+        </table>
+
+        <h3>Quality gates (6)</h3>
+        <ul class="gate-results">
+          <li class="gate-pass|gate-fail">Gate 1 — Citation completeness.</li>
+          ... (all 6 gates listed in order)
+        </ul>
+
+        <h3>Run history</h3>
+        <ul class="run-history">
+          <li><code>{{date}}</code> — run #{{n}} — {{deltas}}.</li>
+        </ul>
+        <!-- Override-only: flagged-items <ul> per failed gate. -->
+      </section>
+
+  CSS classes used by the analyser:
+    .tree-svg             — the single self-contained tree-diagram <svg>.
+    .node, .node-outcome, .node-opportunity, .node-solution, .node-assumption,
+    .node-sentinel        — SVG node groups (one <g> each); fill/stroke by layer.
+    .node.flagged         — dashed warn stroke on UNADDRESSED / WEAKLY-ANCHORED /
+                            ORPHAN-SOLUTION nodes.
+    .node-id, .node-label, .layer-label — SVG text styles.
+    .edge-out-opp, .edge-opp-sol, .edge-sol-asm, .edge-orphan — SVG edge <path>
+                            classes (edge-orphan = dashed; combine with the layer
+                            class, e.g. "edge edge-opp-sol edge-orphan").
+    .flag-orphan, .flag-unaddressed, .flag-weakly-anchored, .flag-global — flag
+                            pills (used in the body sections, not in the SVG).
+    .layer-placeholder    — absent-Layer-4 placeholder line in #assumption-tests.
+    .src-inline           — [SRC: <filename>] marker pill (body sections).
+    .candidate-outcome-card — [CANDIDATE-OUTCOME] block (not in the tree).
+    .mermaid-block        — <details> wrapping the export Mermaid source.
+
+  Content TBD-able by the analyser:
+    The tree-diagram SVG (its node <g> groups and edge <path> connectors), the
+    outcome/opportunity/solution/assumption blocks, the bridge, the coverage
+    lists, the JSON body, and the diagnostics block. The CSS below is fixed
+    scaffolding and should not be edited by the analyser — only the
+    {{placeholders}} above are substituted.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{TITLE}}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <script type="application/json" id="opportunity-solution-tree-meta">
+{
+  "title": "{{TITLE}}",
+  "domain": "{{DOMAIN}}",
+  "generated_at": "{{GENERATED_AT}}",
+  "manifest_sha256": "{{MANIFEST_SHA256}}",
+  "run_count": {{RUN_COUNT}},
+  "outcome_class": "{{OUTCOME_CLASS}}",
+  "candidate_outcome_count": {{CANDIDATE_OUTCOME_COUNT}},
+  "opportunity_count": {{OPPORTUNITY_COUNT}},
+  "solution_count": {{SOLUTION_COUNT}},
+  "assumption_test_count": {{ASSUMPTION_TEST_COUNT}},
+  "orphan_solution_count": {{ORPHAN_SOLUTION_COUNT}},
+  "unaddressed_opportunity_count": {{UNADDRESSED_OPPORTUNITY_COUNT}},
+  "weakly_anchored_count": {{WEAKLY_ANCHORED_COUNT}},
+  "contradiction_count": {{CONTRADICTION_COUNT}},
+  "candidate_requirement_count": {{CANDIDATE_REQ_COUNT}},
+  "consumed_row_count": {{CONSUMED_ROW_COUNT}},
+  "skipped_row_count": {{SKIPPED_ROW_COUNT}}
+}
+  </script>
+
+  <style>
+    :root {
+      --bg: #fafafa;
+      --fg: #1a1a1a;
+      --muted: #5a5a5a;
+      --border: #d4d4d4;
+      --border-strong: #8a8a8a;
+      --col-bg: #ffffff;
+      --card-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04);
+      --header-bg: #efefef;
+      --code-bg: #f3f4f6;
+
+      /* Layer colors — Outcome indigo, Opportunity amber, Solution blue, Assumption violet */
+      --out-bg: #dbdcf0;    --out-border: #5a5fbf;    --out-fg: #1c1f5c;
+      --opp-bg: #ffe2b3;    --opp-border: #d48a2a;    --opp-fg: #4a2e00;
+      --sol-bg: #b9d7f0;    --sol-border: #4f8fbf;    --sol-fg: #0c2a44;
+      --asm-bg: #d8c7ee;    --asm-border: #8a6ec7;    --asm-fg: #2e1e55;
+
+      --out-biz-fg: #4a1a8a;
+      --out-prod-fg: #1c1f5c;
+      --out-trc-fg: #5a5a8a;
+
+      --cat-des: #c97a92;
+      --cat-via: #7fb069;
+      --cat-fea: #4f8fbf;
+      --cat-usa: #d48a2a;
+      --cat-eth: #8a6ec7;
+
+      --flag-warn-bg: #ffeaea;  --flag-warn-border: #d44a4a;  --flag-warn-fg: #8a1a1a;
+      --flag-info-bg: #e8eaee;  --flag-info-border: #8a8a8a;  --flag-info-fg: #2a2a2a;
+
+      --edge-stroke: #b0b0b0;
+      --edge-stroke-width: 1.5;
+      --not-named-fg: #9a9a9a;
+      --prov-pass: #2a8a2a;
+      --rev-fg: #8a1a1a;
+      --rev-bg: #ffeaea; --rev-border: #d44a4a;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                   "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px 0; }
+    h2 { font-size: 16px; margin: 24px 0 8px 0; }
+    h3 {
+      font-size: 13px;
+      margin: 14px 0 6px 0;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    h4 {
+      font-size: 12px;
+      margin: 10px 0 4px 0;
+      color: var(--muted);
+    }
+
+    .subtitle { color: var(--muted); font-size: 13px; margin: 0 0 24px 0; }
+    .caption { color: var(--muted); font-size: 12px; margin: 0 0 12px 0; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--code-bg);
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px 24px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      margin-bottom: 24px;
+      font-size: 13px;
+    }
+    .meta-grid dt {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 0;
+    }
+    .meta-grid dd { margin: 0 0 6px 0; font-variant-numeric: tabular-nums; }
+
+    .src-inline {
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
+      font-size: 11px;
+      background: var(--code-bg);
+      padding: 0 4px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    /* ------- table of contents (sticky) ------- */
+
+    .toc {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      margin: 0 0 24px 0;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .toc ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 18px;
+      counter-reset: toc-item;
+    }
+    .toc li { counter-increment: toc-item; }
+    .toc li::before {
+      content: counter(toc-item) ". ";
+      color: var(--muted);
+      margin-right: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .toc a {
+      color: var(--fg);
+      text-decoration: none;
+      border-bottom: 1px dotted var(--border-strong);
+    }
+    .toc a:hover { border-bottom-color: var(--fg); }
+
+    /* ------- tree diagram (self-contained layered SVG) ------- */
+
+    .tree-wrap {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      margin-bottom: 16px;
+      overflow-x: auto;        /* wide trees scroll horizontally; never distorted */
+    }
+    /* The diagram is ONE self-contained <svg> whose nodes and edges share a
+       single coordinate space, so edges always meet their nodes regardless of
+       node count or viewport width. The analyser sizes the <svg> width/height
+       to its viewBox (natural pixels) so labels stay legible and .tree-wrap
+       scrolls when the widest layer exceeds the page — no preserveAspectRatio
+       stretching, no CSS-grid card overlay. */
+    .tree-svg { display: block; max-width: none; }
+    .tree-svg .edge {
+      fill: none;
+      stroke: var(--edge-stroke);
+      stroke-width: var(--edge-stroke-width);
+    }
+    .tree-svg .edge-out-opp { stroke: var(--out-border); }
+    .tree-svg .edge-opp-sol { stroke: var(--opp-border); }
+    .tree-svg .edge-sol-asm { stroke: var(--sol-border); }
+    .tree-svg .edge-orphan  { stroke: var(--flag-warn-border); stroke-dasharray: 4 3; }
+
+    .tree-svg .node rect { stroke-width: 1.5; }
+    .tree-svg .node-outcome     rect { fill: var(--out-bg); stroke: var(--out-border); }
+    .tree-svg .node-opportunity rect { fill: var(--opp-bg); stroke: var(--opp-border); }
+    .tree-svg .node-solution    rect { fill: var(--sol-bg); stroke: var(--sol-border); }
+    .tree-svg .node-assumption  rect { fill: var(--asm-bg); stroke: var(--asm-border); }
+    .tree-svg .node-sentinel    rect { fill: var(--flag-warn-bg); stroke: var(--flag-warn-border); stroke-dasharray: 4 3; }
+    .tree-svg .node.flagged     rect { stroke: var(--flag-warn-border); stroke-width: 2; stroke-dasharray: 4 3; }
+
+    .tree-svg .node-outcome     text { fill: var(--out-fg); }
+    .tree-svg .node-opportunity text { fill: var(--opp-fg); }
+    .tree-svg .node-solution    text { fill: var(--sol-fg); }
+    .tree-svg .node-assumption  text { fill: var(--asm-fg); }
+    .tree-svg .node-sentinel    text { fill: var(--flag-warn-fg); }
+    .tree-svg .node-id    { font: 700 10px ui-monospace, SFMono-Regular, Consolas, monospace; opacity: 0.8; }
+    .tree-svg .node-label { font: 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .tree-svg .layer-label {
+      font: 700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      fill: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .flag {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      border: 1px solid transparent;
+      background: var(--flag-info-bg);
+      border-color: var(--flag-info-border);
+      color: var(--flag-info-fg);
+    }
+    .flag-orphan, .flag-unaddressed, .flag-weakly-anchored {
+      background: var(--flag-warn-bg);
+      border-color: var(--flag-warn-border);
+      color: var(--flag-warn-fg);
+    }
+    .layer-placeholder {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 12px 14px;
+      background: var(--col-bg);
+      border: 1px dashed var(--border-strong);
+      border-radius: 6px;
+      color: var(--not-named-fg);
+      font-style: italic;
+      font-size: 13px;
+    }
+
+    /* ------- mermaid export adjunct ------- */
+
+    details.mermaid-block {
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin: 0 0 24px 0;
+      background: #fff;
+    }
+    details.mermaid-block > summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--fg);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    details.mermaid-block > summary::-webkit-details-marker { display: none; }
+    details.mermaid-block > summary::before {
+      content: "\25B6";
+      font-size: 10px;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+      display: inline-block;
+    }
+    details.mermaid-block[open] > summary::before { transform: rotate(90deg); }
+    .mermaid-caption { color: var(--muted); font-size: 12px; margin: 8px 0; }
+    .mermaid-caption code, .mermaid-caption a {
+      font-family: ui-monospace, monospace;
+      font-size: 0.92em;
+    }
+    pre.mermaid-source {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-x: auto;
+      white-space: pre;
+      color: #111827;
+      margin: 0;
+    }
+
+    /* ------- body section cards (outcome / opportunities / solutions / tests) ------- */
+
+    .body-card {
+      padding: 12px 16px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .body-card.outcome-card     { border-left: 4px solid var(--out-border); }
+    .body-card.candidate-outcome-card { border-left: 4px dashed var(--border-strong); }
+    .body-card.opportunity-card { border-left: 4px solid var(--opp-border); }
+    .body-card.solution-group   { border-left: 4px solid var(--sol-border); }
+    .body-card.assumption-group { border-left: 4px solid var(--asm-border); }
+    .body-card h3 {
+      margin: 0 0 6px 0;
+      color: var(--fg);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 14px;
+    }
+    .body-card .canon { font-style: italic; margin: 6px 0; }
+    .body-card ul { margin: 4px 0 0 0; padding-left: 20px; font-size: 13px; }
+    .body-card li { margin: 3px 0; }
+    .body-card .meta-line { font-size: 12px; color: var(--muted); margin: 4px 0 0 0; }
+    .body-card .flag { vertical-align: 1px; }
+
+    /* ------- candidate requirements ------- */
+
+    .candidate-group {
+      padding: 12px 16px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+    .candidate-group.unaddressed { border-left: 4px dashed var(--flag-warn-border); }
+    .candidate-group h3 {
+      margin: 0 0 6px 0;
+      color: var(--fg);
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 13px;
+    }
+    ul.candidate-list { margin: 0; padding-left: 20px; font-size: 13px; }
+    ul.candidate-list li { margin: 4px 0; }
+
+    /* ------- coverage diagnostics ------- */
+
+    .coverage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .coverage-col {
+      padding: 12px 16px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--flag-warn-border);
+      border-radius: 6px;
+    }
+    .coverage-col h3 { margin-top: 0; }
+    .coverage-col ul { margin: 0; padding-left: 18px; font-size: 13px; }
+    .coverage-col li { margin: 4px 0; }
+    .coverage-col .empty { color: var(--muted); font-style: italic; list-style: none; margin-left: -14px; }
+
+    /* ------- body JSON ------- */
+
+    #opportunity-solution-tree-body-section {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      margin-bottom: 24px;
+    }
+    #opportunity-solution-tree-body-section h2 { margin-top: 0; }
+    #opportunity-solution-tree-body-section pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      white-space: pre;
+      color: #111827;
+      margin: 0;
+      max-height: 480px;
+    }
+
+    /* ------- diagnostics ------- */
+
+    details.diagnostics-toggle { margin-bottom: 24px; }
+    details.diagnostics-toggle > summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--fg);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+    details.diagnostics-toggle > summary::-webkit-details-marker { display: none; }
+    details.diagnostics-toggle > summary::before {
+      content: "\25B6";
+      font-size: 10px;
+      color: var(--muted);
+      transition: transform 0.15s ease;
+      display: inline-block;
+    }
+    details.diagnostics-toggle[open] > summary {
+      border-radius: 6px 6px 0 0;
+      border-bottom: none;
+    }
+    details.diagnostics-toggle[open] > summary::before { transform: rotate(90deg); }
+
+    .diagnostics {
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      background: #fff;
+      margin-bottom: 24px;
+    }
+    details.diagnostics-toggle > .diagnostics {
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      margin-bottom: 0;
+    }
+    details.diagnostics-toggle > .diagnostics > h2 { display: none; }
+    .diagnostics h2 { font-size: 16px; margin: 0 0 8px 0; }
+    .diagnostics p { margin: 4px 0; }
+
+    table.source-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 4px 0 12px 0;
+      font-size: 12px;
+    }
+    table.source-table th,
+    table.source-table td {
+      padding: 6px 8px;
+      border-top: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    table.source-table thead th {
+      background: var(--header-bg);
+      font-weight: 600;
+      border-top: none;
+      border-bottom: 2px solid var(--border-strong);
+    }
+    table.source-table .sha,
+    table.source-table .count {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, monospace;
+    }
+    table.source-table .empty { color: var(--muted); font-style: italic; text-align: center; }
+
+    .diagnostics ul.gate-results,
+    .diagnostics ul.run-history {
+      margin: 0 0 12px 0;
+      padding-left: 20px;
+      font-size: 13px;
+    }
+    .diagnostics ul.gate-results li.gate-pass::before { content: "PASS "; color: var(--prov-pass); font-weight: 600; }
+    .diagnostics ul.gate-results li.gate-fail::before { content: "FAIL "; color: var(--rev-fg); font-weight: 600; }
+    .diagnostics .flagged-items {
+      margin: 8px 0 0 0;
+      padding: 8px 10px;
+      background: var(--rev-bg);
+      border-left: 3px solid var(--rev-border);
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .diagnostics .flagged-items strong { color: var(--rev-fg); }
+
+    /* ------- in plain terms (human-readable lead) ------- */
+    #plain-terms { margin: 0 0 24px 0; padding: 14px 18px; background: #f0f7ff; border: 1px solid var(--sol-border); border-left: 4px solid var(--sol-border); border-radius: 6px; }
+    #plain-terms h2 { margin: 0 0 6px 0; font-size: 15px; }
+    #plain-terms p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--fg); }
+
+    /* ------- downstream-use footer (collapsed; analyses only) ------- */
+
+    details.downstream-toggle { margin-top: 24px; margin-bottom: 24px; }
+    details.downstream-toggle > summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid #d4d4d4;
+      border-left: 4px solid #8a8a8a;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      color: #5a5a5a;
+      list-style: none;
+      user-select: none;
+    }
+    details.downstream-toggle > summary::-webkit-details-marker { display: none; }
+    details.downstream-toggle > summary::before {
+      content: "\25B6";
+      font-size: 10px;
+      color: #5a5a5a;
+      margin-right: 8px;
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+    details.downstream-toggle[open] > summary { border-radius: 6px 6px 0 0; border-bottom: none; }
+    details.downstream-toggle[open] > summary::before { transform: rotate(90deg); }
+    .downstream-note {
+      padding: 14px 18px;
+      background: #fff;
+      border: 1px solid #d4d4d4;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+    }
+    .downstream-note p { color: #5a5a5a; font-size: 13px; margin: 6px 0; }
+    .downstream-note code {
+      font-family: ui-monospace, monospace;
+      font-size: 0.92em;
+      background: #f3f4f6;
+      padding: 0 4px;
+      border-radius: 3px;
+    }
+
+    /* ------- footer ------- */
+
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+    }
+    footer .credit { margin-top: 6px; text-align: right; }
+
+    /* ------- legend (colour key, directly under the TOC) ------- */
+
+    .legend-bar {
+      margin: 16px 0 24px;
+      padding: 10px 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      align-items: center;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border-left: 3px solid transparent;
+    }
+    .legend-swatch.s-out  { background: var(--out-bg); border-left-color: var(--out-border); }
+    .legend-swatch.s-opp  { background: var(--opp-bg); border-left-color: var(--opp-border); }
+    .legend-swatch.s-sol  { background: var(--sol-bg); border-left-color: var(--sol-border); }
+    .legend-swatch.s-asm  { background: var(--asm-bg); border-left-color: var(--asm-border); }
+    .legend-swatch.s-warn { background: var(--flag-warn-bg); border: 2px dashed var(--flag-warn-border); }
+
+    @media print {
+      body { background: #fff; }
+      main { padding: 0; }
+      .toc { display: none; }
+      details.diagnostics-toggle { display: none; }
+      details.mermaid-block { display: none; }
+      .tree-wrap { overflow: visible; break-inside: avoid; }
+      .tree-svg { width: 100%; height: auto; }   /* scale-to-fit page; viewBox keeps aspect ratio */
+      .body-card, .candidate-group, .coverage-col { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="plain-terms" aria-label="In plain terms">
+      <h2>In plain terms</h2>
+      <p>{{PLAIN_SUMMARY}}</p>
+    </section>
+
+    <section id="overview">
+      <h1>{{TITLE}}</h1>
+      <p class="subtitle">Opportunity Solution Tree (inputs side) — Teresa Torres forward discovery from raw inputs. Outcome &rarr; Opportunities &rarr; Solutions &rarr; Assumption Tests. Pre-rendered layered SVG tree diagram (nodes + edges in one coordinate space) + per-Opportunity candidate-requirements bridge + coverage diagnostics + machine-readable JSON.</p>
+
+      <dl class="meta-grid">
+        <div><dt>Domain</dt><dd>{{DOMAIN}}</dd></div>
+        <div><dt>Generated</dt><dd>{{GENERATED_AT}}</dd></div>
+        <div><dt>Manifest SHA-256</dt><dd><code>{{MANIFEST_SHA256}}</code></dd></div>
+        <div><dt>Run #</dt><dd>{{RUN_COUNT}}</dd></div>
+        <div><dt>Outcome class</dt><dd>{{OUTCOME_CLASS}}</dd></div>
+        <div><dt>Candidate outcomes</dt><dd>{{CANDIDATE_OUTCOME_COUNT}}</dd></div>
+        <div><dt>Opportunities</dt><dd>{{OPPORTUNITY_COUNT}}</dd></div>
+        <div><dt>Solutions</dt><dd>{{SOLUTION_COUNT}}</dd></div>
+        <div><dt>Assumption Tests</dt><dd>{{ASSUMPTION_TEST_COUNT}}</dd></div>
+        <div><dt>Candidate requirements</dt><dd>{{CANDIDATE_REQ_COUNT}}</dd></div>
+        <div><dt>Orphan / Unaddressed / Weakly-anchored</dt><dd>{{ORPHAN_SOLUTION_COUNT}} / {{UNADDRESSED_OPPORTUNITY_COUNT}} / {{WEAKLY_ANCHORED_COUNT}}</dd></div>
+        <div><dt>Contradictions</dt><dd>{{CONTRADICTION_COUNT}}</dd></div>
+        <div><dt>Consumed sources</dt><dd>{{CONSUMED_ROW_COUNT}}</dd></div>
+        <div><dt>Skipped sources</dt><dd>{{SKIPPED_ROW_COUNT}}</dd></div>
+      </dl>
+    </section>
+
+    <nav class="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#plain-terms">In plain terms</a></li>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#diagrams">Tree</a></li>
+        <li><a href="#outcomes">Outcome</a></li>
+        <li><a href="#opportunities">Opportunities</a></li>
+        <li><a href="#solutions">Solutions</a></li>
+        <li><a href="#assumption-tests">Assumption tests</a></li>
+        <li><a href="#candidates">Candidate requirements</a></li>
+        <li><a href="#coverage">Coverage diagnostics</a></li>
+        <li><a href="#opportunity-solution-tree-body-section">Tree model (JSON)</a></li>
+        <li><a href="#diagnostics">Diagnostics</a></li>
+      </ol>
+    </nav>
+
+    <section class="legend-bar" aria-label="Legend">
+      <div class="legend">
+        <span class="legend-item"><span class="legend-swatch s-out" aria-hidden="true"></span> Outcome (Layer 1)</span>
+        <span class="legend-item"><span class="legend-swatch s-opp" aria-hidden="true"></span> Opportunity (Layer 2)</span>
+        <span class="legend-item"><span class="legend-swatch s-sol" aria-hidden="true"></span> Solution (Layer 3)</span>
+        <span class="legend-item"><span class="legend-swatch s-asm" aria-hidden="true"></span> Assumption Test (Layer 4)</span>
+        <span class="legend-item"><span class="legend-swatch s-warn" aria-hidden="true"></span> Orphan / Unaddressed flag</span>
+      </div>
+    </section>
+
+    <section id="diagrams" aria-label="Opportunity Solution Tree">
+      {{TREE}}
+
+      {{TREE_MERMAID}}
+    </section>
+
+    <section id="outcomes" aria-label="Outcome and candidate outcomes">
+      <h2>Outcome</h2>
+      {{OUTCOME_BLOCK}}
+      {{CANDIDATE_OUTCOMES_BLOCK}}
+    </section>
+
+    <section id="opportunities" aria-label="Opportunities">
+      <h2>Opportunities</h2>
+      {{OPPORTUNITIES_BLOCK}}
+    </section>
+
+    <section id="solutions" aria-label="Solutions">
+      <h2>Solutions</h2>
+      {{SOLUTIONS_BLOCK}}
+    </section>
+
+    <section id="assumption-tests" aria-label="Assumption tests">
+      <h2>Assumption tests</h2>
+      {{ASSUMPTION_TESTS_BLOCK}}
+    </section>
+
+    <section id="candidates" aria-label="Candidate requirements">
+      <h2>Candidate requirements</h2>
+      <p class="caption">Solution-agnostic candidate-requirement seeds bridged from each Opportunity. Re-ingested by /requirements as <code>§6</code> starting points; the drafter normalises voice and assigns IDs. <code>[UNADDRESSED]</code> Opportunities emit a single recommend-elicit-solution advisory.</p>
+      {{CANDIDATES_BLOCK}}
+    </section>
+
+    <section id="coverage" aria-label="Coverage diagnostics">
+      <h2>Coverage diagnostics</h2>
+      <p class="caption">Orphan solutions, unaddressed opportunities, weakly-anchored opportunities, and contradictions — the audit value of the artefact. Each drives a consultant-interview prompt; never auto-reconciled.</p>
+      {{COVERAGE_BLOCK}}
+    </section>
+
+    {{BODY_JSON_BLOCK}}
+
+    <details id="diagnostics" class="diagnostics-toggle">
+      <summary>Diagnostics — source roster, manifest fingerprint, 6 quality-gate results, run history</summary>
+      {{DIAGNOSTICS_BLOCK}}
+    </details>
+
+    <details class="downstream-toggle">
+      <summary>For downstream use — re-ingesting this artefact into /requirements</summary>
+      <div class="downstream-note">
+        <p>
+          To use this artefact as an input to <code>/requirements</code>, choose <strong>Accept &amp; use</strong> at the end of the run: it writes a compact <code>documentation/opportunity-solution-trees.analysis.md</code> for <code>/requirements</code> to read, with the <code>[SRC: &lt;filename&gt;]</code> markers kept as plain text. The drafter reads the extract via the refreshed manifest.
+        </p>
+      </div>
+    </details>
+
+    <footer>
+      <div class="credit">Generated by `framework/agents/analyses-inputs/opportunity-solution-trees-analyser.md`.</div>
+    </footer>
+  </main>
+</body>
+</html>

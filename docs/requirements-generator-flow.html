@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Requirements Generator — System Flowchart</title>
+<style>
+  :root {
+    --ink:         #222;
+    --ink-soft:    #555;
+    --ink-faint:   #777;
+    --paper:       #fafafa;
+    --card:        #ffffff;
+    --rule:        #d6d6d6;
+    --rule-soft:   #ececec;
+    --accent:      #2a5d7e;
+    --accent-bg:   #e8f0f6;
+
+    /* Base pipelines: solid fill, solid border */
+    --base-tint:   #e6efe8;
+    --base-rule:   #5d8a6a;
+    --base-ink:    #1f3d28;
+
+    /* Optional pipelines: lighter fill, dashed border */
+    --opt-tint:    #fbf2e2;
+    --opt-rule:    #b58a3a;
+    --opt-ink:     #5d4116;
+
+    --planned-tint:#f4e9e4;
+    --planned-rule:#c9a89a;
+    --tag-bg:      #efefef;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+  }
+
+  /* ---------- Header / TOC ---------- */
+  header.hero {
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 20px;
+    margin-bottom: 28px;
+  }
+  header.hero h1 {
+    font-size: 26px;
+    margin: 0 0 6px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  header.hero p { color: var(--ink-soft); margin: 0; max-width: 920px; }
+  nav.toc {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 30px;
+    font-size: 13px;
+  }
+  nav.toc strong { display: block; margin-bottom: 6px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-faint); }
+  nav.toc ul { margin: 0; padding-left: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  nav.toc a { color: var(--accent); text-decoration: none; }
+  nav.toc a:hover { text-decoration: underline; }
+
+  h2.section {
+    font-size: 18px;
+    margin: 44px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule);
+    font-weight: 600;
+  }
+  h2.section .num { color: var(--ink-faint); font-weight: 500; margin-right: 8px; }
+
+  p.lede { color: var(--ink-soft); max-width: 920px; margin: 0 0 18px; }
+
+  /* ---------- Paths ---------- */
+  .paths { display: flex; flex-direction: column; gap: 12px; }
+  .path {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-top: 5px solid var(--path);
+    border-radius: 8px;
+    padding: 12px 16px 14px;
+  }
+  .path h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--path); }
+  .path .when { margin: 2px 0 10px; font-size: 12.5px; color: var(--ink-soft); }
+  .path-flow {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .path-flow.wrap { flex-wrap: wrap; row-gap: 8px; }
+  .step {
+    flex: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: var(--card);
+    color: var(--ink);
+    text-decoration: none;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    white-space: nowrap;
+    transition: background .12s ease, border-color .12s ease, color .12s ease;
+  }
+  .step.req { border: 2px solid var(--ink); font-weight: 600; }
+  .step.opt { border: 1.5px dashed var(--ink-faint); color: var(--ink-soft); }
+  .step:hover, .step:focus-visible { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .step-arrow { flex: none; color: var(--ink-faint); }
+  .paths-legend {
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    align-items: center;
+  }
+  .legend-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-chip .box {
+    display: inline-block;
+    width: 26px; height: 14px;
+    border-radius: 4px;
+  }
+  .legend-chip .box.req { border: 2px solid var(--ink); }
+  .legend-chip .box.opt { border: 1.5px dashed var(--ink-faint); }
+
+  /* ---------- Accordion descriptions ---------- */
+  details.acc {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    overflow: hidden;
+    scroll-margin-top: 24px;
+  }
+  details.acc.base { border-color: var(--base-rule); }
+  details.acc.opt  { border-color: var(--opt-rule); border-style: dashed; }
+  details.acc[open] { box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+  details.acc[open].hash-active { box-shadow: 0 0 0 3px var(--accent-bg), 0 2px 12px rgba(0,0,0,0.05); }
+  details.acc > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: var(--card);
+  }
+  details.acc.base > summary { background: var(--base-tint); }
+  details.acc.opt  > summary { background: var(--opt-tint); }
+  details.acc > summary::-webkit-details-marker { display: none; }
+  details.acc > summary::before {
+    content: "▸";
+    color: var(--ink-soft);
+    font-size: 22px;
+    line-height: 1;
+    margin-right: 14px;
+    transition: transform .15s ease;
+    display: inline-block;
+    transform-origin: 50% 55%;
+  }
+  details.acc[open] > summary::before { transform: rotate(90deg); }
+  details.acc > summary .head-left { flex: 1 1 auto; }
+  details.acc > summary .head-cmd {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  details.acc.opt > summary .head-cmd { color: var(--opt-ink); }
+  details.acc.base > summary .head-cmd { color: var(--base-ink); }
+  details.acc > summary .head-role {
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-left: 10px;
+  }
+  details.acc > summary .head-count {
+    font-size: 11px;
+    color: var(--ink-faint);
+    margin-left: 8px;
+  }
+  details.acc .back-link {
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    border: 1px solid var(--accent);
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--card);
+  }
+  details.acc .back-link:hover { background: var(--accent-bg); }
+  details.acc .acc-body {
+    padding: 16px 18px 20px;
+    border-top: 1px solid var(--rule-soft);
+  }
+  details.acc.base .acc-body { border-top-color: var(--base-rule); }
+  details.acc.opt  .acc-body { border-top-color: var(--opt-rule); }
+
+  .panel-lede {
+    color: var(--ink-soft);
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+  .panel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 12px;
+  }
+
+  /* ---------- Card ---------- */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card.solo  { max-width: 720px; }
+  .card.base  { border-color: var(--base-rule); background: #f4f9f5; }
+  .card.opt   { border-color: var(--opt-rule);  background: #fdf8ec; border-style: dashed; }
+  .card h4 {
+    margin: 0 0 4px;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .card .role {
+    font-size: 11px;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .card .field { margin-top: 8px; }
+  .card .field-label {
+    display: block;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .card .field-body {
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .card .field-body code,
+  .handoff td code {
+    background: var(--rule-soft);
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 11.5px;
+  }
+
+  /* ---------- Method cards + family-common box (review / analysis accordions) ---------- */
+  .card.method { scroll-margin-top: 24px; }
+  .card.method.hash-active { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card.method .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 8px;
+    margin-bottom: 4px;
+  }
+  .card.method .card-head h4 { margin: 0; }
+  .card.method .next-chip {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-bg);
+    border: 1px solid var(--accent);
+    border-radius: 99px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .card.method .card-question {
+    margin: 0 0 4px;
+    font-size: 13.5px;
+    color: var(--ink);
+    font-style: italic;
+  }
+  .card.method .field:nth-last-child(2) { margin-bottom: 10px; }
+  .card.method .card-meta {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule-soft);
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+  .card.method .card-meta code,
+  .family-common code {
+    background: var(--rule-soft);
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 10.5px;
+    overflow-wrap: anywhere;
+  }
+  .family-common {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 12px 16px 14px;
+    margin: 0 0 14px;
+  }
+  .family-common h3 {
+    margin: 0 0 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+  }
+  .family-common p { margin: 0 0 10px; color: var(--ink-soft); font-size: 13px; }
+  .family-common dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    row-gap: 6px;
+    column-gap: 14px;
+    font-size: 13px;
+  }
+  .family-common dt {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    padding-top: 2px;
+  }
+  .family-common dd { margin: 0; color: var(--ink); }
+  .family-common code { font-size: 11.5px; }
+
+  /* ---------- Chooser (symptom → method) ---------- */
+  #chooser { margin: 0 0 28px; scroll-margin-top: 24px; }
+  #chooser h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  #chooser .chooser-legend { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-soft); }
+  #chooser .chooser-wrap {
+    overflow-x: auto;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+  }
+  #chooser table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 13px; }
+  #chooser th, #chooser td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  #chooser th { background: var(--rule-soft); font-size: 12px; font-weight: 600; }
+  #chooser tr:last-child td { border-bottom: none; }
+  #chooser td:first-child { width: 32%; }
+  #chooser td.none { color: var(--ink-faint); }
+  #chooser .m-link {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  #chooser .m-link.review { color: #b45a3c; }
+  #chooser .m-link.analysis { color: #2a7561; }
+  #chooser a.m-link:hover, #chooser a.m-link:focus-visible { text-decoration: underline; }
+  @media (max-width: 560px) {
+    .family-common dl { grid-template-columns: 1fr; row-gap: 2px; }
+    .family-common dd { margin-bottom: 6px; }
+  }
+
+  .tag {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--ink-soft);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 6px;
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .tag.planned {
+    background: var(--planned-tint);
+    color: #7a4634;
+    border: 1px solid var(--planned-rule);
+  }
+
+  /* ---------- Purpose grid (Reviews vs Analyses) ---------- */
+  .purpose-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin: 16px 0 28px;
+  }
+  @media (max-width: 880px) {
+    .purpose-grid { grid-template-columns: 1fr; }
+  }
+  .purpose-card {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 18px 22px 20px;
+    border-left: 4px solid var(--ink-faint);
+  }
+  .purpose-card.review   { border-left-color: #b45a3c; }
+  .purpose-card.analysis { border-left-color: #2a7561; }
+  .purpose-card h3 {
+    margin: 0 0 2px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .purpose-card.review   h3 { color: #b45a3c; }
+  .purpose-card.analysis h3 { color: #2a7561; }
+  .purpose-card .purpose-tagline {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-style: italic;
+  }
+  .purpose-card dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    row-gap: 8px;
+    column-gap: 14px;
+    font-size: 13px;
+  }
+  .purpose-card dt {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-faint);
+    font-weight: 600;
+    align-self: start;
+    padding-top: 2px;
+  }
+  .purpose-card dd {
+    margin: 0;
+    color: var(--ink);
+  }
+  .purpose-card dd code {
+    background: var(--rule-soft);
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 11.5px;
+  }
+  .purpose-card .examples {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Handoff legend ---------- */
+  .handoff {
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-left: 4px solid var(--accent);
+    border-radius: 6px;
+    padding: 18px 22px;
+    margin: 20px 0 28px;
+  }
+  .handoff h3 { margin: 0 0 8px; font-size: 14px; }
+  .handoff p { margin: 0 0 10px; color: var(--ink-soft); }
+  .handoff table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .handoff th, .handoff td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rule-soft);
+    vertical-align: top;
+    font-size: 12.5px;
+  }
+  .handoff th { background: var(--rule-soft); font-weight: 600; color: var(--ink); }
+
+  /* ---------- Controls ---------- */
+  .controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 6px 0 12px;
+    font-size: 12px;
+  }
+  .controls button {
+    font: inherit;
+    font-size: 12px;
+    color: var(--accent);
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 99px;
+    padding: 4px 12px;
+    cursor: pointer;
+  }
+  .controls button:hover { background: var(--accent-bg); }
+
+  footer {
+    margin-top: 60px;
+    padding-top: 18px;
+    border-top: 1px solid var(--rule);
+    color: var(--ink-faint);
+    font-size: 12px;
+  }
+  footer a { color: var(--accent); }
+
+  @media print {
+    body { background: white; }
+    .page { padding: 18px; max-width: none; }
+    .path, .handoff, details.acc { break-inside: avoid; }
+    details.acc { border-color: var(--rule); }
+    details.acc[open] { box-shadow: none; }
+    /* Force-open every accordion for print */
+    details.acc { display: block; }
+    details.acc > .acc-body { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="hero">
+  <h1>Requirements Generator — System Flowchart</h1>
+  <p>How the slash commands fit together. Every engagement passes through three <strong>required</strong> steps: drop the client's material into <code>documentation/</code>, run <code>/requirements</code> to turn it into a spec, and run <code>/export-requirements</code> to hand that spec over for development. Everything else is <strong>optional</strong> — commands that check or deepen the inputs and the spec (reviews, analyses, amendments), and commands that produce extra deliverables (a PRD, wireframes, a clickable prototype). Two commands sit outside that flow: <code>/design-system</code> runs independently, any time, and <code>/ingest-stadium</code> is only for clients who hand you a Stadium 6 app. Before your first engagement, run <code>/setup</code> once per machine. <code>/start</code> lists every command and launches the one you pick. Click any box in §1 to expand its description below.</p>
+</header>
+
+<nav class="toc">
+  <strong>Contents</strong>
+  <ul>
+    <li><a href="#paths">§1 — Paths</a></li>
+    <li><a href="#purpose">§2 — Reviews vs Analyses</a></li>
+    <li><a href="#chooser">Choose a method</a></li>
+    <li><a href="#handoffs">§3 — Handoff patterns</a></li>
+    <li><a href="#descriptions">§4 — Pipeline descriptions</a></li>
+  </ul>
+</nav>
+
+<!-- ============== §1 PATHS ============== -->
+<h2 class="section" id="paths"><span class="num">§1</span>Paths</h2>
+<p class="lede">Every engagement passes through the same three required steps. <strong>Simplest</strong> shows the minimum; <strong>Full</strong> shows every optional step in the order it fits — hover a box to see when it is worth running, and pick up only the ones your engagement needs. <code>/setup</code>, <code>/design-system</code> and <code>/ingest-stadium</code> sit outside that line. Click any box to jump to its description.</p>
+
+<div class="paths-legend">
+  <span class="legend-chip"><span class="box req"></span> Required</span>
+  <span class="legend-chip"><span class="box opt"></span> Optional</span>
+</div>
+
+<div class="paths">
+  <div class="path" style="--path: #2f6fd6;">
+    <h3>First engagement</h3>
+    <p class="when">Once per machine — installs and checks the tools every other command needs</p>
+    <div class="path-flow"><a class="step req" href="#setup" title="Install, configure, and test the workspace&#10;dependencies (markitdown, Node, draw.io,&#10;Playwright).&#10;Run once per machine, before anything else">/setup</a></div>
+  </div>
+  <div class="path" style="--path: #555555;">
+    <h3>Requirements (simplest)</h3>
+    <p class="when">Straight to a spec; amend it yourself if you already know what to change</p>
+    <div class="path-flow"><a class="step req" href="#intake" title="Drop source materials into the documentation&#10;folder">documentation/</a><span class="step-arrow" aria-hidden="true">→</span><a class="step req" href="#requirements" title="Generate a formal record that outlines what a&#10;product, system, or project must achieve and how&#10;it should function for prototyping purposes">/requirements</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#amend-requirements" title="Record your own changes to a finished requirement&#10;document without redrafting it.&#10;Use when you already know what to change">/amend-requirements</a><span class="step-arrow" aria-hidden="true">→</span><a class="step req" href="#export-requirements" title="Export the requirements document as a final&#10;version for development purposes">/export-requirements</a></div>
+  </div>
+  <div class="path" style="--path: #c0392b;">
+    <h3>Requirements (full)</h3>
+    <p class="when">Every engagement step, in order — pick up only the optional ones your engagement needs (hover a box to see when)</p>
+    <div class="path-flow wrap"><a class="step req" href="#intake" title="Drop source materials into the documentation&#10;folder">documentation/</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#input-reviews" title="Use one of the available methodologies to find&#10;problems, gaps, ambiguities, etc. in the source&#10;materials.&#10;Use when the inputs may be weak">/review-inputs</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#resolve-review" title="Answer questions to resolve the issues found in a&#10;review.&#10;Use when a review found issues you want to settle">/resolve-review</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#input-analyses" title="Enrich your understanding of the source materials&#10;by applying established methodologies.&#10;Use when you want to understand the domain more&#10;deeply">/analyse-inputs</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#generate-prd" title="Generate a definition of the product&#39;s&#10;purpose, features, functionality, and behaviour&#10;from source documents.&#10;Use when stakeholders need the “why”">/generate-prd</a><span class="step-arrow" aria-hidden="true">→</span><a class="step req" href="#requirements" title="Generate a formal record that outlines what a&#10;product, system, or project must achieve and how&#10;it should function for prototyping purposes">/requirements</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#req-reviews" title="Use one of the available methodologies to find&#10;problems, gaps, ambiguities, etc. in the&#10;requirement document.&#10;Use when the spec may be weak">/review-requirement</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#resolve-review" title="Answer questions to resolve the issues found in a&#10;review.&#10;Use when a review found issues you want to settle">/resolve-review</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#req-analyses" title="Enrich your understanding of the requirement by&#10;applying established methodologies.&#10;Use when you want a deeper look at the finished&#10;spec">/analyse-requirement</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#amend-requirements" title="Record your own changes to a finished requirement&#10;document without redrafting it.&#10;Use when you already know what to change">/amend-requirements</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#wireframe" title="Generate low-fidelity visual skeletal blueprints&#10;of the application interfaces to establish layouts&#10;and functionality.&#10;Use when you want to show the client screen&#10;layouts">/wireframe</a><span class="step-arrow" aria-hidden="true">→</span><a class="step opt" href="#prototype" title="Generate high-fidelity fully interactive&#10;interfaces to demonstrate system behaviours and&#10;navigation flow without a backend.&#10;Use when you want the client to click through the&#10;screens">/prototype</a><span class="step-arrow" aria-hidden="true">→</span><a class="step req" href="#export-requirements" title="Export the requirements document as a final&#10;version for development purposes">/export-requirements</a></div>
+  </div>
+  <div class="path" style="--path: #1a8f63;">
+    <h3>Design system</h3>
+    <p class="when">Run any time; no order with the steps above. It sets the brand look that /prototype uses</p>
+    <div class="path-flow"><a class="step req" href="#design-system" title="Generate design systems in light and dark mode&#10;from a URL.&#10;Use when you will build a prototype in the&#10;client&#39;s brand">/design-system</a></div>
+  </div>
+  <div class="path" style="--path: #8a8a8a;">
+    <h3>Stadium 6 app</h3>
+    <p class="when">The client gave you a Stadium 6 app; extract it into input documents first</p>
+    <div class="path-flow"><a class="step req" href="#ingest-stadium" title="Extract a Stadium 6 application into input&#10;documents the other commands can read.&#10;Use when the client gave you a Stadium 6 app">/ingest-stadium</a><span class="step-arrow" aria-hidden="true">→</span><a class="step req" href="#intake" title="Drop source materials into the documentation&#10;folder">documentation/</a></div>
+  </div>
+</div>
+
+<!-- ============== §2 REVIEWS vs ANALYSES ============== -->
+<h2 class="section" id="purpose"><span class="num">§2</span>Reviews vs Analyses — purpose at a glance</h2>
+<p class="lede">Both optional pipeline families lens the same source material (raw <code>documentation/</code> or merged <code>requirements-prototype.md</code>), but they produce categorically different outputs and demand different consultant actions.</p>
+
+<div class="purpose-grid">
+
+  <div class="purpose-card review">
+    <h3>Reviews</h3>
+    <p class="purpose-tagline">Critique — what is <em>wrong</em> with the source</p>
+    <dl>
+      <dt>Purpose</dt>
+      <dd>Surface defects, gaps, ambiguities, contradictions, completeness holes, and risks in the source material.</dd>
+      <dt>Output shape</dt>
+      <dd>A punch-list of findings — never an auto-patch. The artefact is something the consultant <em>reads and acts on</em>, not a positive contract for downstream tools.</dd>
+      <dt>Consultant action</dt>
+      <dd>For <code>/review-inputs</code>: edit the <code>documentation/</code> files. For <code>/review-requirement</code>: record the changes with <code>/amend-requirements</code> instead of editing <code>requirements-prototype.md</code> directly, so they survive the next <code>/requirements</code> run. Either way, <code>/resolve-review</code> can turn chosen findings into an approved input document. Some findings also generate follow-up elicitation questions for the client.</dd>
+      <dt>Pick when</dt>
+      <dd>You suspect the source is incomplete, ambiguous, or weak, and you want a structured list of <em>specifically what to fix</em> before drafting or designing further.</dd>
+      <dt>Examples</dt>
+      <dd class="examples">adversarial · completeness-review · ambiguity-review · first-principles · ten-ba-questions · ten-ux-questions · user-stories · gap-analysis · requirements-quality · requirements-traceability</dd>
+    </dl>
+  </div>
+
+  <div class="purpose-card analysis">
+    <h3>Analyses</h3>
+    <p class="purpose-tagline">Transform — make <em>implicit</em> structure <em>explicit</em></p>
+    <dl>
+      <dt>Purpose</dt>
+      <dd>Derive a structural model (objects, jobs, journeys, tasks, themes, state lifecycles, …) from the source so downstream design phases can key off an explicit contract instead of improvising.</dd>
+      <dt>Output shape</dt>
+      <dd>A positive artefact — object map, theme map, task tree, journey card, state diagram, opportunity-solution tree — that another pipeline can consume as input.</dd>
+      <dt>Consultant action</dt>
+      <dd>Choose <strong>Accept &amp; use</strong> to write a compact re-ingestion extract into <code>documentation/</code> for the next <code>/requirements</code> pass (for <code>/analyse-inputs</code>), or for <code>/analyse-requirement</code> — select it as an input to <code>/wireframe</code>.</dd>
+      <dt>Pick when</dt>
+      <dd>You want to enrich the source with a structural lens (motivation, object model, process flow, sentiment journey) before drafting or designing — and you want that lens to flow forward as a positive contract.</dd>
+      <dt>Examples</dt>
+      <dd class="examples">ooux · jtbd · journey-mapping · task-analysis · opportunity-solution-trees · state-diagram · data-model · use-cases · thematic-analysis · affinity-mapping · mvp-slicing · crud-coverage · decision-tables · faceted-classification · glossary · user-goal-analysis · business-context-definition</dd>
+    </dl>
+  </div>
+
+</div>
+
+<section id="chooser">
+  <h3>Which method? Start from what you notice</h3>
+  <p class="chooser-legend">Each link opens the method's card in §4. <span class="m-link review">Reviews</span> find what is wrong; <span class="m-link analysis">analyses</span> make the structure explicit.</p>
+  <div class="chooser-wrap">
+    <table>
+      <thead>
+        <tr><th>What you notice</th><th>Before <code>/requirements</code> (inputs)</th><th>After <code>/requirements</code> (spec)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Something important is probably missing</td>
+          <td><a class="m-link review" href="#input-reviews--completeness-review">completeness-review</a>, <a class="m-link review" href="#input-reviews--gap-analysis">gap-analysis</a>, <a class="m-link review" href="#input-reviews--ten-ba-questions">ten-ba-questions</a>, <a class="m-link review" href="#input-reviews--ten-ux-questions">ten-ux-questions</a></td>
+          <td><a class="m-link review" href="#req-reviews--ten-ba-questions">ten-ba-questions</a>, <a class="m-link review" href="#req-reviews--ten-ux-questions">ten-ux-questions</a>, <a class="m-link analysis" href="#req-analyses--crud-coverage">crud-coverage</a></td>
+        </tr>
+        <tr>
+          <td>The wording is vague or the requirements aren't testable</td>
+          <td><a class="m-link review" href="#input-reviews--ambiguity-review">ambiguity-review</a>, <a class="m-link analysis" href="#input-analyses--glossary">glossary</a></td>
+          <td><a class="m-link review" href="#req-reviews--requirements-quality">requirements-quality</a>, <a class="m-link review" href="#req-reviews--user-stories">user-stories</a>, <a class="m-link analysis" href="#req-analyses--glossary">glossary</a></td>
+        </tr>
+        <tr>
+          <td>Sources disagree, or I'm not sure the material can be trusted</td>
+          <td><a class="m-link review" href="#input-reviews--adversarial">adversarial</a></td>
+          <td><a class="m-link review" href="#req-reviews--adversarial">adversarial</a>, <a class="m-link review" href="#req-reviews--requirements-traceability">requirements-traceability</a></td>
+        </tr>
+        <tr>
+          <td>I can't say why it's needed or what success looks like</td>
+          <td><a class="m-link analysis" href="#input-analyses--business-context-definition">business-context-definition</a>, <a class="m-link analysis" href="#input-analyses--user-goal-analysis">user-goal-analysis</a>, <a class="m-link analysis" href="#input-analyses--jtbd">jtbd</a>, <a class="m-link analysis" href="#input-analyses--opportunity-solution-trees">opportunity-solution-trees</a></td>
+          <td><a class="m-link review" href="#req-reviews--first-principles">first-principles</a>, <a class="m-link analysis" href="#req-analyses--five-whys">five-whys</a>, <a class="m-link analysis" href="#req-analyses--opportunity-solution-trees">opportunity-solution-trees</a>, <a class="m-link analysis" href="#req-analyses--jtbd">jtbd</a></td>
+        </tr>
+        <tr>
+          <td>I don't know who the users are or what they need</td>
+          <td><a class="m-link review" href="#input-reviews--ten-ux-questions">ten-ux-questions</a>, <a class="m-link analysis" href="#input-analyses--user-goal-analysis">user-goal-analysis</a>, <a class="m-link analysis" href="#input-analyses--jtbd">jtbd</a></td>
+          <td><a class="m-link review" href="#req-reviews--ten-ux-questions">ten-ux-questions</a>, <a class="m-link analysis" href="#req-analyses--jtbd">jtbd</a></td>
+        </tr>
+        <tr>
+          <td>I don't know what the main things (objects, data) are</td>
+          <td><a class="m-link analysis" href="#input-analyses--ooux">ooux</a></td>
+          <td><a class="m-link analysis" href="#req-analyses--ooux">ooux</a>, <a class="m-link analysis" href="#req-analyses--data-model">data-model</a></td>
+        </tr>
+        <tr>
+          <td>Users must find records in long lists</td>
+          <td class="none">—</td>
+          <td><a class="m-link analysis" href="#req-analyses--faceted-classification">faceted-classification</a></td>
+        </tr>
+        <tr>
+          <td>I don't understand how the work gets done</td>
+          <td><a class="m-link analysis" href="#input-analyses--task-analysis">task-analysis</a>, <a class="m-link analysis" href="#input-analyses--swim-lane-process-mapping">swim-lane-process-mapping</a>, <a class="m-link analysis" href="#input-analyses--journey-mapping">journey-mapping</a></td>
+          <td><a class="m-link analysis" href="#req-analyses--task-flows">task-flows</a>, <a class="m-link analysis" href="#req-analyses--use-cases">use-cases</a>, <a class="m-link analysis" href="#req-analyses--activity-diagram">activity-diagram</a>, <a class="m-link analysis" href="#req-analyses--sequence-diagram">sequence-diagram</a>, <a class="m-link analysis" href="#req-analyses--user-journeys">user-journeys</a></td>
+        </tr>
+        <tr>
+          <td>Statuses, rules and conditions are unclear</td>
+          <td class="none">—</td>
+          <td><a class="m-link analysis" href="#req-analyses--state-diagram">state-diagram</a>, <a class="m-link analysis" href="#req-analyses--decision-tables">decision-tables</a>, <a class="m-link analysis" href="#req-analyses--crud-coverage">crud-coverage</a></td>
+        </tr>
+        <tr>
+          <td>I have lots of interview notes and no structure</td>
+          <td><a class="m-link analysis" href="#input-analyses--thematic-analysis">thematic-analysis</a>, <a class="m-link analysis" href="#input-analyses--affinity-mapping">affinity-mapping</a></td>
+          <td class="none">—</td>
+        </tr>
+        <tr>
+          <td>Scope is too big; I need to decide what ships first</td>
+          <td class="none">—</td>
+          <td><a class="m-link analysis" href="#req-analyses--mvp-slicing">mvp-slicing</a></td>
+        </tr>
+        <tr>
+          <td>Before designing: what should the screens favour?</td>
+          <td class="none">—</td>
+          <td><a class="m-link analysis" href="#req-analyses--trade-off-dimension-analysis">trade-off-dimension-analysis</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============== §3 HANDOFFS ============== -->
+<h2 class="section" id="handoffs"><span class="num">§3</span>How outputs flow back into inputs</h2>
+<p class="lede">Pipeline outputs are <strong>not auto-piped</strong>. The consultant manually shuttles relevant pieces between runs — every cross-pipeline transfer is an explicit decision with a paper trail.</p>
+
+<div class="handoff">
+  <h3>The handoff patterns</h3>
+  <table>
+    <tr><th style="width: 26%;">From</th><th>What the consultant does with the output</th></tr>
+    <tr>
+      <td><code>/generate-prd</code></td>
+      <td>Copy strategic content (success metrics, MVP phasing, hypotheses) <strong>into <code>documentation/</code></strong> before running <code>/requirements</code>.</td>
+    </tr>
+    <tr>
+      <td><code>/analyse-inputs</code> · any methodology</td>
+      <td>At the end of each analysis choose <strong>Accept &amp; use</strong>: it writes a compact Markdown <strong>re-ingestion extract</strong> (<code>documentation/&lt;method&gt;.analysis.md</code>) that <code>/requirements</code> reads on its next run. Plain <strong>Accept</strong> keeps the analysis for reading only.</td>
+    </tr>
+    <tr>
+      <td><code>/review-inputs</code> · any methodology</td>
+      <td>Read the punch-list and <strong>manually edit the source files in <code>documentation/</code></strong> — add missing context, resolve ambiguity, surface stakeholder voices. Then re-run <code>/requirements</code> against the improved corpus.</td>
+    </tr>
+    <tr>
+      <td><code>/review-requirement</code> · any methodology</td>
+      <td>Read the punch-list, then record the fixes with <strong><code>/amend-requirements</code></strong>. It writes a dated amendments document into <code>documentation/</code>, so the change survives the next <code>/requirements</code> run, and adds it to the spec straight away as a pending <em>Amendments</em> section. Alternatively use <code>/resolve-review</code> (below), or add corrective input to <code>documentation/</code> and re-run <code>/requirements</code>. The review never auto-patches the spec.</td>
+    </tr>
+    <tr>
+      <td><code>/resolve-review</code></td>
+      <td>The assisted way to act on a review's findings: pick an existing review artefact (<code>generated-docs/review-inputs/</code> or <code>generated-docs/review-requirements/</code>), select the findings to act on, and resolve each one interactively — every AI-inferred resolution is confirmed by an explicit affirmative, either per finding or in one go via an explicit <em>Accept all remaining as drafted</em> choice (nothing is silently assumed). The approved resolutions are written as a <strong>new dated document into <code>documentation/</code></strong> (never overwriting an existing file), ready for the next <code>/requirements</code> run. Review-requirements-sourced runs can additionally (opt-in) cache the same resolutions as a transient <em>Amendments</em> section in <code>requirements-prototype.md</code> until the next re-merge folds them in.</td>
+    </tr>
+    <tr>
+      <td colspan="2">Select relevant analyses (OOUX object map, user-journeys, task-flows, trade-off-dimension matrix) as supporting inputs when you run <code>/wireframe</code> (Stage&nbsp;1b — completed analyses are read sidecar-first) or <code>/prototype</code> (basis&nbsp;B of its A–E input selection), so the produced screens and prototype reflect the lensed structure. They also remain reference reading you use to set scope and trade-off-dimension positions.</td>
+    </tr>
+  </table>
+</div>
+
+<!-- ============== §4 DESCRIPTIONS (accordions) ============== -->
+<h2 class="section" id="descriptions"><span class="num">§4</span>Pipeline descriptions</h2>
+<p class="lede">Each pipeline below is a collapsed accordion. Click any box in the paths above to auto-expand the matching description. Order matches the workflow sequence — pre-requirements optional first, then base spec layer, then post-requirements optional, then final output.</p>
+
+<div class="controls">
+  <button type="button" onclick="document.querySelectorAll('details.acc').forEach(d => d.open = true)">Expand all</button>
+  <button type="button" onclick="document.querySelectorAll('details.acc').forEach(d => d.open = false)">Collapse all</button>
+</div>
+
+<!-- 3setup — /setup -->
+<details class="acc base" id="setup">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/setup</span>
+      <span class="head-role">Base · once per machine · environment preparation</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>/setup</h4>
+      <div class="role">Your machine → ready to run every command</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">None. Optionally a component name — e.g. <code>/setup core</code> for the core dependencies only, or <code>/setup inkscape</code> / <code>/setup libreoffice</code> for the rarely-needed <code>.svg</code> / <code>.vsdx</code> renderers. No argument installs everything.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">Before your first engagement on a machine. Also once in every new copy of the workspace — the artefact-preview check (HTML outputs opening in your browser before you accept them) belongs to the workspace, not the machine. Safe to re-run: anything already installed is checked and left alone.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body">The tools the commands need — markitdown (Office and PDF inputs), Node, draw.io, Playwright (<code>/design-system</code> URL extraction and <code>/prototype</code> checks) — plus a status table with one ✅ / ⚠️ / ❌ row per dependency. Writes no requirement artefacts.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">Run it and read the table. If any row shows ⚠️, <strong>restart Claude Code</strong> and run <code>/setup</code> again — newly installed tools only become usable after a restart. A ❌ row names its own repair.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3pre — /ingest-stadium -->
+<details class="acc base" id="ingest-stadium">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/ingest-stadium</span>
+      <span class="head-role">Base · pre-requirements · input preparation</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>/ingest-stadium</h4>
+      <div class="role">Stadium 6 app → citation-ready input assets</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">A <strong>Stadium 6 application</strong> dropped in <code>documentation/</code> — a deployed app folder (<code>administration.db</code> + <code>App_Data/Updates/*.sapz</code> + <code>ClientApp/</code>) or a one-line <code>*.stadium</code> pointer naming its path. Runs a bundled, standard-library-only Python extractor.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">First, whenever the client's material is a Stadium low-code app rather than (or alongside) documents. Extraction happens <strong>once per app</strong> — a process-once ledger skips an already-ingested app unless you deliberately re-ingest via the prompt, so your hand-edits to the assets are never silently overwritten.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body"><code>documentation/&lt;AppName&gt;.stadium-assets/</code> — thirteen lean, citation-ready assets (eleven deterministic category files: overview, data model, data sources, business rules, access control, surfaces, user tasks, navigation, glossary, design signals, modules; plus two advisory <code>[AI-SUGGESTED]</code> ones: task flows, quality signals). A forensic <code>model.json</code> lands under <code>framework/state/</code> and is never manifested.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">Nothing further — the assets are ordinary <code>Native-text</code> inputs. The next <code>/requirements</code> (or <code>/generate-prd</code> / <code>/analyse-inputs</code> / <code>/review-inputs</code>) run enumerates them automatically; those commands exclude the raw app folder and nudge you here if they spot an un-ingested app.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3pre2 — documentation/ intake -->
+<details class="acc base" id="intake">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">documentation/</span>
+      <span class="head-role">Required · intake · input drop folder</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>documentation/</h4>
+      <div class="role">The client's material — not a command, a folder</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">Whatever the client hands over: briefs, decks, screenshots, spreadsheets, PDFs, diagrams. <strong>Text</strong> (<code>.md</code>, <code>.txt</code>, <code>.yml</code>, <code>.yaml</code>, <code>.xml</code>) and <strong>images</strong> (<code>.png</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.gif</code>, <code>.webp</code>) are read directly; <strong>Office and PDF</strong> (<code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.pdf</code>) are converted first; <strong>diagrams</strong> (<code>.drawio</code>, <code>.svg</code>, <code>.vsdx</code>) are rendered and described. Anything else is logged so it doesn't slip through silently.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">Always, first — after <code>/ingest-stadium</code> if the client gave you a Stadium 6 app. Add more files at any point; the next run of an input command picks them up.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body">Nothing by itself — it is the drop zone that <code>/requirements</code>, <code>/generate-prd</code>, <code>/analyse-inputs</code> and <code>/review-inputs</code> read. The files are yours: the framework never modifies or deletes them.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">Drop the files in, then run <code>/requirements</code> (or any of the optional input commands first). Outputs from <code>/resolve-review</code> and <code>/amend-requirements</code> land here as new dated files, and you can copy PRD or input-analysis content in by hand — see §3.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3a — /review-inputs -->
+<details class="acc opt" id="input-reviews">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/review-inputs</span>
+      <span class="head-role">Optional · pre-requirements</span>
+      <span class="head-count">· 6 methodologies</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="family-common">
+      <h3>Common to all 6 methods</h3>
+      <p>Critique the raw <code>documentation/</code> material for missing context, ambiguity, contradiction and gaps in the stakeholder voice.</p>
+      <dl>
+        <dt>Reads</dt><dd>Every file in <code>documentation/</code></dd>
+        <dt>Results</dt><dd>A list of findings in <code>generated-docs/review-inputs/&lt;METHOD&gt;/</code>. Never changes your files.</dd>
+        <dt>Usual next step</dt><dd>Ask the client the questions it raises, or edit the files in <code>documentation/</code> yourself. Or run <code>/resolve-review</code> to turn chosen findings into a new approved input document. Then re-run <code>/requirements</code>.</dd>
+      </dl>
+    </div>
+    <div class="panel-grid">
+
+      <div class="card opt method" id="input-reviews--adversarial">
+        <div class="card-head"><h4>adversarial</h4></div>
+        <p class="card-question">Where does the material contradict itself, miss voices, or stay silent?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Roles and workflows nobody describes, sources that contradict each other, vague wording, missing numbers and unclear scope.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Each defect, rated by how much it matters for the frontend spec, with a recommendation for handling the material you already have.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">The draft starts from material whose weaknesses are already handled, so fewer contradictions and guesses reach the spec.</div></div>
+        <div class="card-meta">BMAD-style adversarial critique · <code>ADVERSARIAL/adversarial-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-reviews--completeness-review">
+        <div class="card-head"><h4>completeness-review</h4></div>
+        <p class="card-question">What does the material miss by professional business-analysis standards?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Areas the material leaves uncovered, measured across ten coverage dimensions against standard BA practice, not this project's template.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Each gap and whether it needs the client, is covered by a standard rule, or is out of scope; plus ready-to-ask questions per source.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Answers to the questions become new inputs, so the spec rests on client facts, not guessed values.</div></div>
+        <div class="card-meta">IEEE 29148, Volere, BABOK, Wiegers, INCOSE, ISO 25010 · <code>COMPLETENESS-REVIEW/completeness-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-reviews--ambiguity-review">
+        <div class="card-head"><h4>ambiguity-review</h4></div>
+        <p class="card-question">Which statements could two people read differently?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Vague verbs, weak "should/may", undefined "it/they": wording the drafter would otherwise interpret silently.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Each ambiguous phrase, its competing readings, and a client question ready to send.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Fewer guessed rules in the spec; acceptance criteria that can actually be tested.</div></div>
+        <div class="card-meta">Berry/Kamsties + Femmer · <code>AMBIGUITY-REVIEW/ambiguity-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-reviews--gap-analysis">
+        <div class="card-head"><h4>gap-analysis</h4><span class="next-chip">Drop into documentation/</span></div>
+        <p class="card-question">Which sections of the spec will the material leave empty?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Parts of this project's requirements template the material leaves empty or thin, before the drafter has to fill them with guesses.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A coverage heatmap, each gap prioritised must/should/could/won't, and a ready-drafted "the system shall …" requirement for every must or should gap.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Ratify, edit or reject the candidates and drop the file into <code>documentation/</code>; the next <code>/requirements</code> run cites the ones you keep.</div></div>
+        <div class="card-meta">Gap analysis against the requirements template, MoSCoW priorities · <code>GAP-ANALYSIS/gap-analysis.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-reviews--ten-ba-questions">
+        <div class="card-head"><h4>ten-ba-questions</h4></div>
+        <p class="card-question">Which ten business questions should I ask the client first?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The business gaps that matter most (scope, rules, data ownership), named rather than buried in an exhaustive audit.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Ten stakeholder questions ranked by business impact, how poorly the material answers them, and how many others each unblocks. Each cites a source file or is marked absent.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Answers settle scope, rules and data ownership before drafting, so the spec carries fewer open questions.</div></div>
+        <div class="card-meta">Eight BA gap categories · <code>TEN-BA-QUESTIONS/ten-ba-questions-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-reviews--ten-ux-questions">
+        <div class="card-head"><h4>ten-ux-questions</h4></div>
+        <p class="card-question">Which ten design questions should I ask users and stakeholders first?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The design gaps that matter most: who the users are, where they work, how they decide, recover from errors and collaborate.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Ten design questions ranked by design impact, how poorly the material answers them, and how many others each unblocks. Each cites a source file or is marked absent.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Answers give the spec real user groups, decision points and error cases, so screens are designed from evidence, not assumption.</div></div>
+        <div class="card-meta">Eight UX gap categories · <code>TEN-UX-QUESTIONS/ten-ux-questions-review.html</code></div>
+      </div>
+
+    </div>
+  </div>
+</details>
+
+<!-- 3b — /analyse-inputs -->
+<details class="acc opt" id="input-analyses">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/analyse-inputs</span>
+      <span class="head-role">Optional · pre-requirements</span>
+      <span class="head-count">· 11 methodologies</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="family-common">
+      <h3>Common to all 11 methods</h3>
+      <p>Transform the raw inputs into structured models: theme maps, task trees, object models, journeys.</p>
+      <dl>
+        <dt>Reads</dt><dd>Every file in <code>documentation/</code></dd>
+        <dt>Results</dt><dd>A model of the inputs in <code>generated-docs/analyse-inputs/&lt;METHOD&gt;/</code></dd>
+        <dt>Usual next step</dt><dd>Choose <strong>Accept &amp; use</strong> at the end. It writes <code>documentation/&lt;method&gt;.analysis.md</code>, which <code>/requirements</code> reads on its next run, and you confirm any inferred items first. Plain <strong>Accept</strong> keeps it for reading only.</dd>
+      </dl>
+    </div>
+    <div class="panel-grid">
+
+      <div class="card opt method" id="input-analyses--task-analysis">
+        <div class="card-head"><h4>task-analysis</h4></div>
+        <p class="card-question">How exactly do users get each task done, step by step?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The sub-steps, branches and repeats inside each task, and the data every step reads or writes.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A numbered tree of goals, sub-goals and operations, with a plan on every branch saying in what order or under what condition steps run.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">The drafter uses the tree as a completeness target: plans become acceptance-criteria branches, step data seeds §7 data shapes.</div></div>
+        <div class="card-meta">Hierarchical Task Analysis (Annett &amp; Duncan) · <code>TASK-ANALYSIS/task-analysis.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--thematic-analysis">
+        <div class="card-head"><h4>thematic-analysis</h4></div>
+        <p class="card-question">What patterns keep coming up across the interviews and notes?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Recurring patterns across unstructured interviews, notes and decks that no single source states outright.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">The themes and the coded passages behind them, a theme map, and candidate requirements bridged from each theme.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body"><code>/requirements</code> drafts from the themes and picks up the candidate requirements like any other source.</div></div>
+        <div class="card-meta">Braun &amp; Clarke six-phase · <code>THEMATIC-ANALYSIS/thematic-analysis.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--opportunity-solution-trees">
+        <div class="card-head"><h4>opportunity-solution-trees</h4></div>
+        <p class="card-question">Which options reach the client's outcome, and which assumptions need testing?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The opportunities and alternative solutions behind a stated outcome, before requirements lock in one feature set.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A tree from outcome to opportunities, solutions and the assumption tests that show what to validate first.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">The next <code>/requirements</code> draft seeds its scope from the candidate requirements, before a feature set is locked in.</div></div>
+        <div class="card-meta">Teresa Torres (2016) · <code>OPPORTUNITY-SOLUTION-TREES/opportunity-solution-tree.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--journey-mapping">
+        <div class="card-head"><h4>journey-mapping</h4></div>
+        <p class="card-question">What does today's workflow feel like for each type of user?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Where today's workflow hurts each persona: pain points, touchpoints and the low moments along the way.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">One journey card per persona: phases, steps, touchpoints, channels, a sentiment curve, pain points and opportunities.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Gives the draft a backbone for §5 task flows, integrations and §4.2 user stories; pain points help set priorities.</div></div>
+        <div class="card-meta">NN/g + Kalbach current-state journey · <code>JOURNEY-MAPPING/journey-mapping.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--jtbd">
+        <div class="card-head"><h4>jtbd</h4></div>
+        <p class="card-question">Why do users act, and which of their needs are least served?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The motivation the inputs imply but never name: the jobs users need done and what pushes them forward or holds them back.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A job map with outcomes, the push, pull, anxiety and habit forces, and opportunity scores showing which jobs are most underserved.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">The draft targets jobs and outcomes rather than features: jobs become in-scope items, forces become design context.</div></div>
+        <div class="card-meta">Christensen-Moesta + Ulwick · <code>JTBD/jtbd-job-map.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--ooux">
+        <div class="card-head"><h4>ooux</h4></div>
+        <p class="card-question">What are the main objects, and which names mean the same one?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Synonyms across sources (Customer, Client, Account holder) that are really one object, plus relationships and actions the inputs only imply.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">One reconciled object model: each object with its attributes, relationships and actions, tagged by source, plus a log of every synonym merge.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body"><code>/requirements</code> takes the whole object model in one pass, so §7 data shapes use one name per object.</div></div>
+        <div class="card-meta">Sophia Prater's ORCA · <code>OOUX/ooux-object-map.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--swim-lane-process-mapping">
+        <div class="card-head"><h4>swim-lane-process-mapping</h4></div>
+        <p class="card-question">Where does work get stuck when it passes between people or teams?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Broken handoffs between roles: the gaps between teams where processes most often fail.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A swim-lane flowchart per process, an actor list, and a register classing every handoff as clean or one of four disconnect types.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Processes seed §5 task flows; handoffs seed integration constraints; decisions seed acceptance-criteria branches; data stores seed §7 data shapes.</div></div>
+        <div class="card-meta">Rummler-Brache + disconnect analysis · <code>SWIM-LANE-PROCESS-MAPPING/swim-lane-process-mapping.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--affinity-mapping">
+        <div class="card-head"><h4>affinity-mapping</h4></div>
+        <p class="card-question">What groups emerge from this pile of notes, without forcing a structure?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Themes hiding in a large, messy pile of notes, plus the notes that fit nowhere and the tensions between clusters.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Notes grouped bottom-up into labelled clusters and 4–8 super-themes, with a confidence mark per cluster and the orphans and tensions listed.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Super-themes anchor the §1 application context, clusters group §5 task flows, orphans become out-of-scope candidates (§1.5), tensions become trade-off-aware criteria.</div></div>
+        <div class="card-meta">Kawakita KJ + Beyer/Holtzblatt · <code>AFFINITY-MAPPING/affinity-map.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--glossary">
+        <div class="card-head"><h4>glossary</h4></div>
+        <p class="card-question">Do we all mean the same thing by the key terms?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Terms the inputs leave undefined, use weakly, give synonyms for, or define in conflicting ways.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Each significant term, classed domain or application, with its cited definition, how settled it is (0–4), and a proposed definition where the inputs fall short.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body"><code>/requirements</code> adopts the agreed terms as canonical vocabulary, so the spec uses one word per concept.</div></div>
+        <div class="card-meta">Ubiquitous-language vocabulary · reads the inputs, unlike the <code>/analyse-requirement</code> glossary · <code>GLOSSARY/glossary.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--user-goal-analysis">
+        <div class="card-head"><h4>user-goal-analysis</h4></div>
+        <p class="card-question">What are the users actually trying to achieve, stated or implied?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Goals behind the request that the inputs only imply, and goals of different actors that conflict.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A goal register grouped by goal type, an AND/OR refinement tree, an actor map and a conflicts table; inferred goals are flagged.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Explicit goals seed §4.2 user stories; inferred goals reach the spec only if you confirm them.</div></div>
+        <div class="card-meta">Goal-oriented requirements engineering (GORE) · <code>USER-GOAL-ANALYSIS/user-goal-analysis.html</code></div>
+      </div>
+
+      <div class="card opt method" id="input-analyses--business-context-definition">
+        <div class="card-head"><h4>business-context-definition</h4></div>
+        <p class="card-question">What business problem is this solving, and why does it matter?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The enterprise motivation behind the request: the business problems, needs and goals, not individual users' goals.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">One causal chain from business problem to need, goal and problem statement, with inferred items flagged for confirmation.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">The chain seeds the strategic framing of the next draft, so requirements trace back to a business problem.</div></div>
+        <div class="card-meta">BMM + BABOK · pairs with user-goal-analysis · <code>BUSINESS-CONTEXT-DEFINITION/business-context-definition.html</code></div>
+      </div>
+
+    </div>
+  </div>
+</details>
+
+<!-- 3c — /generate-prd -->
+<details class="acc base" id="generate-prd">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/generate-prd</span>
+      <span class="head-role">Base · pre-requirements · human-audience PRD</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>/generate-prd</h4>
+      <div class="role">Strategic PRD for stakeholders</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">Every file in <code>documentation/</code> via the shared <code>source-manifest.json</code>. Independent of <code>requirements-prototype.md</code> — never reads or writes it.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">When you need a stakeholder-facing PRD (strategic framing, success metrics, hypotheses, MVP phasing, risks). Run before <code>/requirements</code> so its strategic framing can be folded back as a drafting input.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body"><code>generated-docs/prd/prd.md</code> — narrative PRD with <code>PC-NNN</code> / <code>PAI-NNN</code> citation IDs (namespaced to avoid collision with <code>/requirements</code>).</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body"><strong>Copy the relevant parts of <code>generated-docs/prd/prd.md</code> (success metrics, MVP phasing, hypothesis statements) into <code>documentation/</code></strong> before running <code>/requirements</code>. The PRD then becomes another source the drafter cites alongside the original material.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3d — /requirements -->
+<details class="acc base" id="requirements">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/requirements</span>
+      <span class="head-role">Base · spec layer · LLM-audience</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>/requirements</h4>
+      <div class="role">Citation-grounded system spec</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">Every file in <code>documentation/</code>, enumerated via the shared <code>source-manifest.json</code>. Multimodal sources (screenshots, diagrams) read natively.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">First proper pipeline of any engagement, once the input drop is complete (and any pre-requirements lensing — PRD, input reviews, input analyses — has been folded back into <code>documentation/</code>). Re-run after every meaningful change.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body"><code>generated-docs/requirements/requirements-prototype.md</code> — citation-grounded, deterministic spec. Inline <code>[SRC: C-NNN]</code> traces stripped on merge; <code>[AI-SUGGESTED]</code> / <code>[STANDARD-RULE]</code> / <code>[OUT-OF-SCOPE]</code> markers retained.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">The downstream contract every other pipeline keys off. Hand to <code>/wireframe</code> as-is. Lens with <code>/analyse-requirement</code> or <code>/review-requirement</code> before sign-off; act on review findings with <code>/amend-requirements</code> or <code>/resolve-review</code>.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3e — /design-system -->
+<details class="acc base" id="design-system">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/design-system</span>
+      <span class="head-role">Base · spec layer · stand-alone</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>/design-system</h4>
+      <div class="role">Brand token set</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">Domain text (e.g. "hospitality booking platform") + optional live URL the styler can scrape. Does not read <code>documentation/</code> or <code>generated-docs/requirements/</code> — runs in parallel to <code>/requirements</code>.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">Whenever you want a tokenised brand basis — colours, type, shadow, motion, contrast pairs — for downstream high-fidelity work. Can run any time; fully stand-alone.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body"><code>generated-docs/design-system/design-system.html</code> — one self-contained HTML file; both modes behind a Light/Dark switch (OS default) when both were chosen, with an embedded LLM-readable token JSON block per mode plus visual swatches, type specimens, shadow / motion / contrast pairs viewable via <code>file://</code>. The consultant picks light-only / dark-only / both after extraction; the extracted scheme is the hue source (always written, <code>meta.primary: true</code>) and the other mode is derived from the same brand hues.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">Reference for any prototype or hi-fi UI work after wireframes settle. <strong>Note:</strong> the low-fi <code>/wireframe</code> output uses its own bundled <code>wireframe-ds.css</code>, not the styler's output — design-system tokens land in the next fidelity step, not in the lo-fi variants.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3f — /review-requirement -->
+<details class="acc opt" id="req-reviews">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/review-requirement</span>
+      <span class="head-role">Optional · post-requirements</span>
+      <span class="head-count">· 7 methodologies</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="family-common">
+      <h3>Common to all 7 methods</h3>
+      <p>Critique the merged spec for defects, gaps, ambiguities and risks.</p>
+      <dl>
+        <dt>Reads</dt><dd><code>generated-docs/requirements/requirements-prototype.md</code></dd>
+        <dt>Results</dt><dd>A list of findings in <code>generated-docs/review-requirements/&lt;METHOD&gt;/</code>. Never changes the spec.</dd>
+        <dt>Usual next step</dt><dd>Run <code>/amend-requirements</code> to record the changes, or <code>/resolve-review</code> to turn chosen findings into an approved input document. Or add corrective input to <code>documentation/</code> and re-run <code>/requirements</code>.</dd>
+      </dl>
+    </div>
+    <div class="panel-grid">
+
+      <div class="card opt method" id="req-reviews--adversarial">
+        <div class="card-head"><h4>adversarial</h4></div>
+        <p class="card-question">Where is the spec contradictory, incomplete, or built on risky assumptions?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Contradictions, gaps, ambiguities and risky assumptions the draft inherited, before design builds on them.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Each defect across eight dimensions, rated against the frontend purpose; backend-only concerns are raised but never block.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Design and estimation start from a patched spec rather than inherited weaknesses.</div></div>
+        <div class="card-meta">Eight-dimension adversarial critique · <code>ADVERSARIAL/adversarial-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-reviews--first-principles">
+        <div class="card-head"><h4>first-principles</h4></div>
+        <p class="card-question">Does every requirement have a real business reason to exist?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Requirements carried over by habit, with no defensible business rationale behind them.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A verdict per requirement on whether it is defensible, with the weak ones marked to rework, strengthen or cut.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Weak features are cut or strengthened before wireframing, so screens only carry requirements with a reason.</div></div>
+        <div class="card-meta">Rationale stress-test · <code>FIRST-PRINCIPLES/first-principles-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-reviews--ten-ba-questions">
+        <div class="card-head"><h4>ten-ba-questions</h4><span class="next-chip">Ask client</span></div>
+        <p class="card-question">Which ten business questions does the spec still leave open?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The most consequential business-analysis gaps left in the spec, named instead of buried in a full critique.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Ten ranked stakeholder questions, each tied to the spec section it affects.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Answers close the gaps before design or estimation, so screens aren't built on open business questions.</div></div>
+        <div class="card-meta">Ranked BA questions · <code>TEN-BA-QUESTIONS/ten-ba-questions-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-reviews--ten-ux-questions">
+        <div class="card-head"><h4>ten-ux-questions</h4><span class="next-chip">Ask client</span></div>
+        <p class="card-question">Which ten UX questions must be answered before designing screens?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The sharpest UX unknowns in the spec, which wireframes would otherwise lock in by accident.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Ten ranked UX questions, tied to user goals and screen-level decisions.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Screens are designed on answers, or on explicit assumptions where none exist, instead of silent guesses.</div></div>
+        <div class="card-meta">Ranked UX questions · <code>TEN-UX-QUESTIONS/ten-ux-questions-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-reviews--user-stories">
+        <div class="card-head"><h4>user-stories</h4></div>
+        <p class="card-question">Which user stories aren't ready for design or estimation yet?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Stories that are too big, vague, untestable or missing a persona, before they enter the backlog.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A readiness verdict per story, with the specific defects called out.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Flagged stories get split, sharper acceptance criteria or a missing persona before wireframing or estimation.</div></div>
+        <div class="card-meta">INVEST-style readiness · Reads §4.2 stories · <code>USER-STORIES/user-stories-review.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-reviews--requirements-quality">
+        <div class="card-head"><h4>requirements-quality</h4></div>
+        <p class="card-question">Is each requirement singular, unambiguous, testable and complete?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Compound, ambiguous or unverifiable requirements, plus contradictions and duplicates across the whole set.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A requirement-by-characteristic heatmap with risk tiers, a consistency register, and rewrites of weak requirements into "When &lt;trigger&gt;, the system shall &lt;response&gt;" form.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Red-tier requirements are worked up to standard before design, leaving fewer compound and untestable requirements in the spec.</div></div>
+        <div class="card-meta">ISO/IEC/IEEE 29148 + EARS · <code>REQUIREMENTS-QUALITY/requirements-quality.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-reviews--requirements-traceability">
+        <div class="card-head"><h4>requirements-traceability</h4></div>
+        <p class="card-question">Which facts in the spec trace back to nothing?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Claims with no input source or accepted AI suggestion behind them, broken citations, and dropped content that leaked back in.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">The untraceable items first, then a deterministic citation check and a heatmap of each requirement against its sources.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Once orphans are sourced, re-confirmed or removed, every fact in the spec traces to its source.</div></div>
+        <div class="card-meta">Citation audit · Also reads the citation record · <code>REQUIREMENTS-TRACEABILITY/requirements-traceability.html</code></div>
+      </div>
+
+    </div>
+  </div>
+</details>
+
+<!-- 3f2 — /resolve-review -->
+<details class="acc opt" id="resolve-review">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/resolve-review</span>
+      <span class="head-role">Optional · post-review · acts on findings</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card opt solo">
+      <h4>/resolve-review</h4>
+      <div class="role">Review findings → approved input document</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">One existing review artefact, picked from disk — any <code>generated-docs/review-inputs/&lt;METHOD&gt;/</code> or <code>generated-docs/review-requirements/&lt;METHOD&gt;/</code> output. Run a review first.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">After a review, when you want its findings <em>acted on</em> rather than just listed — the assisted alternative to editing <code>documentation/</code> files yourself or describing each change to <code>/amend-requirements</code>. You select which findings to address and resolve each one in turn; every AI-inferred resolution is confirmed by an explicit affirmative — per finding, or in one go via an explicit <em>Accept all remaining as drafted</em> choice — before it is recorded.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body">One <strong>new</strong> dated resolutions document under <code>documentation/</code> per run — existing input files are never modified or overwritten. Each resolution is origin-marked (consultant-stated vs AI-inferred-and-confirmed) and carries a Supersedes line so cross-source-conflict detection stays honest. On review-requirements-sourced runs you can additionally opt in to a transient <em>Amendments (pending re-merge)</em> section cached inside <code>requirements-prototype.md</code> for immediate downstream use.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">Re-run <code>/requirements</code> — the resolutions document is picked up like any other input file and your decisions are folded into the regenerated spec (which also clears the transient Amendments cache). One run resolves one review; re-invoke for another.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3f3 — /amend-requirements -->
+<details class="acc opt" id="amend-requirements">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/amend-requirements</span>
+      <span class="head-role">Optional · post-requirements · your own changes</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card opt solo">
+      <h4>/amend-requirements</h4>
+      <div class="role">Consultant-stated changes → approved amendments</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body">A finished <code>generated-docs/requirements/requirements-prototype.md</code> plus the changes you state in your own words — name a section or requirement ID (<code>§6.3</code>, <code>F-07</code>) or just describe what you want different.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">The spec is written and you already know what to change — no review involved. Reachable directly, or as the <em>amend</em> option when you re-run <code>/requirements</code> on a finished spec.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body">A new <code>documentation/amendments-&lt;date&gt;.md</code> — the durable record, folded into the spec body with citations by the next <code>/requirements</code> run — and a transient <code>## Amendments (pending re-merge)</code> section inside <code>requirements-prototype.md</code>, so <code>/wireframe</code>, <code>/prototype</code>, the analyses and <code>/export-requirements</code> honour the change immediately. Nothing existing in <code>documentation/</code> is overwritten and no other line of the spec is touched.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">A specific change is recorded as you stated it; a change that is only a direction (<em>"tighten up approvals on rate changes"</em>) comes back as two or three concrete alternatives with their consequences, and you pick one. You are also told what the change affects — data properties the wireframes bind to, the scope boundary, and which wireframes or exports were built against the older spec.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3g — /analyse-requirement -->
+<details class="acc opt" id="req-analyses">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/analyse-requirement</span>
+      <span class="head-role">Optional · post-requirements</span>
+      <span class="head-count">· 17 methodologies</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="family-common">
+      <h3>Common to all 17 methods</h3>
+      <p>Transform the merged spec into derived structural models: object maps, journeys, state diagrams, glossaries.</p>
+      <dl>
+        <dt>Reads</dt><dd><code>generated-docs/requirements/requirements-prototype.md</code></dd>
+        <dt>Results</dt><dd>A model of the spec in <code>generated-docs/analyse-requirements/&lt;METHOD&gt;/</code></dd>
+        <dt>Usual next step</dt><dd>Use it to settle scope and design choices, and record what you settle with <code>/amend-requirements</code>. When you run <code>/wireframe</code> (Stage&nbsp;1b) or <code>/prototype</code> (input selection, basis&nbsp;B), you can select completed analyses as supporting inputs, so the screens reflect their models. Cards marked "Not read by <code>/wireframe</code>" are the exception.</dd>
+      </dl>
+    </div>
+    <div class="panel-grid">
+
+      <div class="card opt method" id="req-analyses--ooux">
+        <div class="card-head"><h4>ooux</h4></div>
+        <p class="card-question">Which core objects should the screens and navigation be built around?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The core objects the spec implies, their attributes and the actions users take on each, before any layout exists.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">An object map: each object's attributes, relationships and call-to-action verbs.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Drives the information architecture: which objects get their own screen, what nests, and each object's primary actions.</div></div>
+        <div class="card-meta">Object-oriented UX (ORCA) · <code>OOUX/ooux-object-map.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--data-model">
+        <div class="card-head"><h4>data-model</h4></div>
+        <p class="card-question">What data does the system hold, and how is it connected?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Entities, attributes and relationships the spec implies but never states as a schema, and entities it leaves undefined.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">An explicit entity model, each entity, attribute and relationship traced back to its source requirement.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Forms, lists and detail views are designed against one schema, so field-level UI matches the data.</div></div>
+        <div class="card-meta">Entity schema · <code>DATA-MODEL/data-model.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--jtbd">
+        <div class="card-head"><h4>jtbd</h4></div>
+        <p class="card-question">Which features serve a real user need, and which don't?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The jobs users hire the product for, behind the feature list the spec already assumes.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A job map: the jobs users need done and the outcomes they expect from each.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Features that serve a real job get priority, and the jobs steer each wireframe variant's design philosophy.</div></div>
+        <div class="card-meta">Jobs-to-be-done · <code>JTBD/jtbd-job-map.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--use-cases">
+        <div class="card-head"><h4>use-cases</h4></div>
+        <p class="card-question">How does each actor's goal play out, including when it fails?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Exception and extension branches the spec never handles, next to each actor's main path and preconditions.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A use-case map of each actor's goals, with preconditions, the main flow, and its extensions and exceptions.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Screens follow the main and exception flows, and unhandled exception branches are caught before design.</div></div>
+        <div class="card-meta">Actor flow · <code>USE-CASES/use-cases-map.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--user-journeys">
+        <div class="card-head"><h4>user-journeys</h4></div>
+        <p class="card-question">Which moments of the user's experience matter most?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The experience phases where friction is sharpest, which a flat feature list hides.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A journey map of the experience phases, with the pain points and opportunities the spec describes.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Features that relieve the sharpest friction get priority; the journey also informs each wireframe variant's design philosophy.</div></div>
+        <div class="card-meta">Experience-phase map · <code>USER-JOURNEYS/user-journeys-map.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--task-flows">
+        <div class="card-head"><h4>task-flows</h4></div>
+        <p class="card-question">What steps does a user take to reach each goal?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The ordered steps and decision points behind each goal, which decide where screens split or forms branch.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A task-flow map decomposing each goal into ordered steps and decision points.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Sets screen sequencing, wizard splits and where a single form should branch.</div></div>
+        <div class="card-meta">Step-by-step paths · <code>TASK-FLOWS/task-flows.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--sequence-diagram">
+        <div class="card-head"><h4>sequence-diagram</h4></div>
+        <p class="card-question">Who talks to whom, in what order, during one scenario?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The order of messages between user, system parts and external services, and the points where async calls can fail.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A sequence diagram of one scenario: every message, request and response, ordered over time.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Pins down API calls and the pending and failure states screens must show during async flows.</div></div>
+        <div class="card-meta">Interaction sequence (UML) · <code>SEQUENCE-DIAGRAM/sequence-diagram.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--state-diagram">
+        <div class="card-head"><h4>state-diagram</h4></div>
+        <p class="card-question">Which statuses can each record have, and what moves it between them?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Each entity's full lifecycle in one view: its statuses, the transitions between them and the guard on each.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A state diagram per entity: statuses, transitions and the conditions that allow each transition.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Drives status pills, which actions are enabled or disabled, and the transition rules screens must enforce.</div></div>
+        <div class="card-meta">Entity lifecycle (UML state machine) · <code>STATE-DIAGRAM/state-diagram.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--activity-diagram">
+        <div class="card-head"><h4>activity-diagram</h4></div>
+        <p class="card-question">How does a multi-actor process branch and run in parallel?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Decision branches and concurrent paths in multi-actor processes, which are easy to miss in prose.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">An activity diagram of the process flow, with every decision branch and concurrent path.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Each step gets its screen, and no branch or parallel path is left without UI.</div></div>
+        <div class="card-meta">Multi-actor process flow (UML activity) · <code>ACTIVITY-DIAGRAM/activity-diagram.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--opportunity-solution-trees">
+        <div class="card-head"><h4>opportunity-solution-trees</h4></div>
+        <p class="card-question">Does every feature serve a stated outcome?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Features that serve no outcome, outcomes with no solution, and opportunities the spec missed.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A tree linking the desired outcome to opportunities, proposed solutions and their assumption tests.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Features serving no outcome get cut, outcomes without a solution get flagged, and the tree informs which features wireframe variants include.</div></div>
+        <div class="card-meta">Teresa Torres, run in reverse as an audit · <code>OPPORTUNITY-SOLUTION-TREES/opportunity-solution-tree.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--five-whys">
+        <div class="card-head"><h4>five-whys</h4><span class="next-chip">Ask client</span></div>
+        <p class="card-question">Why is each requirement there, and is the reason strong enough?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Requirements resting on thin justification, with no user goal, business driver or external mandate clearly behind them.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A why-chain per requirement, drilled down to the user goal, business driver or mandate behind it, with thin chains flagged.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Thin chains become your interview list: confirm the rationale with the client before those features are built.</div></div>
+        <div class="card-meta">Rationale chain · Not read by <code>/wireframe</code> · <code>FIVE-WHYS/five-whys.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--glossary">
+        <div class="card-head"><h4>glossary</h4></div>
+        <p class="card-question">Does the spec use each term with one meaning?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Terms used inconsistently across the spec, before they become mismatched labels, status pills and role names.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">An alphabetical glossary of every domain term the spec uses, each cited to its source.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">The single source for UI wording: labels, help text and error messages use the agreed terms.</div></div>
+        <div class="card-meta">Vocabulary inventory · reads the spec, unlike the <code>/analyse-inputs</code> glossary · <code>GLOSSARY/glossary.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--trade-off-dimension-analysis">
+        <div class="card-head"><h4>trade-off-dimension-analysis</h4></div>
+        <p class="card-question">For each user goal, what should the screens favour?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Trade-offs the spec leaves implicit: whether each goal needs fast or accurate, simple or powerful, automated or controlled.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A matrix scoring each user goal against a curated set of UX trade-off dimensions.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Sets each goal's positions on the trade-off dimensions, which brief divergent wireframe variants.</div></div>
+        <div class="card-meta">Per-goal position map · <code>TRADE-OFF-DIMENSIONS/trade-off-matrix.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--mvp-slicing">
+        <div class="card-head"><h4>mvp-slicing</h4><span class="next-chip">Confirm scope</span></div>
+        <p class="card-question">What ships first, and what can wait?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Where the MVP line falls: the spec carries priorities, but nobody has drawn the cut between first release and later.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A story map with a proposed release-slice line marking the MVP cut, plus a must/should/could/won't board of the priorities.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Once you confirm the slice, the MVP scope is agreed before wireframing begins.</div></div>
+        <div class="card-meta">Story map + MoSCoW · Reads §5, §4.2, §6.1/§6.4 · Not read by <code>/wireframe</code> · <code>MVP-SLICING/mvp-slicing.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--crud-coverage">
+        <div class="card-head"><h4>crud-coverage</h4></div>
+        <p class="card-question">Can every record be created, viewed, changed and deleted where needed?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Lifecycle holes: entities missing a create, read, update or delete path, and rights the spec grants that no function delivers.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A matrix of entities against the four operations, each cell delivered, granted-not-delivered, forgotten or intentional, plus an optional role view with segregation-of-duties flags.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">The filled cells become a screen-and-action checklist for the blueprint, and holes are chased before building.</div></div>
+        <div class="card-meta">Entity × CRUD matrix · Reads §7, §6.1, §6.5; seeds from data-model or ooux when present · <code>CRUD-COVERAGE/crud-matrix.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--decision-tables">
+        <div class="card-head"><h4>decision-tables</h4></div>
+        <p class="card-question">Is every combination of conditions handled, without conflicting rules?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">Condition combinations no rule handles, and rules that conflict, hidden in validation, eligibility and enable/disable logic.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">Structured rule tables mapping conditions to a conclusion, plus a completeness check for gaps and a consistency check for conflicts.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">Gaps and conflicts in the spec's conditional rules become a list to chase before wireframing.</div></div>
+        <div class="card-meta">DMN rule tables · Optionally seeds from state-diagram · Not read by <code>/wireframe</code> · <code>DECISION-TABLES/decision-tables.html</code></div>
+      </div>
+
+      <div class="card opt method" id="req-analyses--faceted-classification">
+        <div class="card-head"><h4>faceted-classification</h4></div>
+        <p class="card-question">How should users filter, sort and search long lists?</p>
+        <div class="field"><span class="field-label">Reveals</span><div class="field-body">The independent dimensions records can be sliced along, such as status, type, owner and date range.</div></div>
+        <div class="field"><span class="field-label">You learn</span><div class="field-body">A facet map: each facet's values and the data property it filters on, a check that facets don't overlap, and a controlled vocabulary.</div></div>
+        <div class="field"><span class="field-label">Improves</span><div class="field-body">A concrete filter, sort and search specification for the spec's list requirements, ready to confirm before wireframing.</div></div>
+        <div class="card-meta">Facet map · Optionally seeds from the glossary analysis · Not read by <code>/wireframe</code> · <code>FACETED-CLASSIFICATION/facet-map.html</code></div>
+      </div>
+
+    </div>
+  </div>
+</details>
+
+<!-- 3h — /wireframe -->
+<details class="acc base" id="wireframe">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/wireframe</span>
+      <span class="head-role">Base · design layer · low-fi HTML variants</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>/wireframe</h4>
+      <div class="role">Parallel low-fi HTML variants</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body"><code>generated-docs/requirements/requirements-prototype.md</code> (full, scoped via the scope-selector at Stage 1). Reads <code>framework/assets/pattern-catalogue/**</code> for pattern bindings. Optionally reads the trade-off-dimension analysis as an architect applicability input.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">After <code>requirements-prototype.md</code> is accepted (and ideally after any requirement reviews/analyses you wanted to run), to explore divergent UX positions on a scoped slice. Two variants default; up to three for richer comparisons.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body"><code>wireframes/&lt;scope&gt;/index.html</code> (metadata landing — scope, side-by-side variant columns of new-tab screen links, prose cards, trade-off matrix). Per-variant screen HTMLs with <code>data-src</code> requirement-ID traceability and <code>data-prop</code> property traceability.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">Open two variants' screens side-by-side via browser tab-drag (the index links every screen as <code>target="_blank"</code>). Use the trade-off matrix and prose cards to drive variant selection with the client; then hand the chosen variant to <code>/prototype</code> as its wireframe basis (basis&nbsp;D), or feed selected directions back as constraints for the next requirements pass.</div></div>
+    </div>
+  </div>
+</details>
+
+<!-- 3i — /prototype -->
+<details class="acc base" id="prototype">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/prototype</span>
+      <span class="head-role">Base · final output · hi-fi clickable React app</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <p class="panel-lede">The final, highest-fidelity step. Each run produces <strong>one</strong> clickable, client-side-only React/Next.js prototype of a scope of <code>requirements-prototype.md</code>, accumulating in <strong>one shared app</strong> under <code>prototypes/</code> (scaffolded once from <code>template/</code>) reachable from a single landing page. Look &amp; feel is <strong>brand-locked and identical across every prototype</strong> — divergence is <em>pure UX</em>: a named <strong>UX posture</strong> + trade-off positions (D1–D5) reshape layout and workflows. Shares the <code>scope-selector</code> skill and <code>blueprint-architect</code> agent with <code>/wireframe</code>.</p>
+    <div class="panel-grid">
+
+      <div class="card base solo">
+        <h4>/prototype</h4>
+        <div class="role">Hi-fi clickable prototype (one shared app)</div>
+        <div class="field"><span class="field-label">Inputs</span><div class="field-body"><code>generated-docs/requirements/requirements-prototype.md</code> (scoped via the shared <code>scope-selector</code>) + your <strong>A–E</strong> supporting-input selection — <strong>A</strong> requirement, <strong>B</strong> <code>generated-docs/analyse-requirements/*</code>, <strong>C</strong> <code>generated-docs/analyse-inputs/*</code>, <strong>D</strong> <code>wireframes/&lt;scope&gt;/*</code>, <strong>E</strong> <code>documentation/*</code> — plus <code>generated-docs/design-system/design-system.html</code> (or the previous per-mode files) for brand (if present; else reference-URL / paste-tokens / template defaults) and <code>template/</code> as the one-time scaffold source.</div></div>
+        <div class="field"><span class="field-label">When to use</span><div class="field-body">After <code>requirements-prototype.md</code> is accepted and wireframes have settled a direction, when you want a <em>clickable</em> artefact to demo with the client. Run it again — different posture or positions, same brand — to add a divergent prototype for side-by-side comparison.</div></div>
+        <div class="field"><span class="field-label">Delivers</span><div class="field-body"><code>prototypes/</code> — one shared Next.js app: a landing page listing every prototype grouped by scope, a per-run prototype under <code>src/app/&lt;name-slug&gt;/</code>, shared components / fixtures / one <code>theme.css</code>, and a <code>PrototypeChrome</code> with a role switcher (PI-05) + data reset. Every data-bound element is traceable to a blueprint Property closed set (anti-fabrication); the build is verified (lint + typecheck + build + Playwright smoke) and honours invariants <code>PI-01</code>..<code>PI-08</code>.</div></div>
+        <div class="field"><span class="field-label">How to use</span><div class="field-body">Pipeline per run: scope + name → A–E inputs → blueprint (reused if present) → purpose + posture + positions → design-spec <em>draft → resolve → merge</em> → scaffold-if-needed → parallel per-surface generation → verify → landing update. Open the landing page, click into the prototype, and walk the client through the workflow. Designating a <code>/wireframe</code> variant as the basis pre-fills the posture and D1–D5 positions from that variant.</div></div>
+      </div>
+
+    </div>
+  </div>
+</details>
+
+<!-- 3j — /export-requirements -->
+<details class="acc base" id="export-requirements">
+  <summary>
+    <div class="head-left">
+      <span class="head-cmd">/export-requirements</span>
+      <span class="head-role">Base · handoff export · application audience</span>
+    </div>
+    <a class="back-link" href="#paths">↑ Back to paths</a>
+  </summary>
+  <div class="acc-body">
+    <div class="card base solo">
+      <h4>/export-requirements</h4>
+      <div class="role">Application-audience re-projection of the spec</div>
+      <div class="field"><span class="field-label">Inputs</span><div class="field-body"><code>generated-docs/requirements/requirements-prototype.md</code> — sole content input, exported <em>as it exists at that moment</em>, amendments included. Pending amendments are first folded into the export's copy of the body, with every edit listed in <code>fold-report.md</code> for you to check at the gate. Apart from that fold, nothing is invented at export time — the only export-supplied wording is a small fixed set of replacements. <code>requirements-prototype.md</code> is never changed.</div></div>
+      <div class="field"><span class="field-label">When to use</span><div class="field-body">Once the requirements have settled — after the analyses, reviews, wireframes, and manual refinements have shaped the spec into what you actually want built — and a dev team outside this workspace needs the build-ready version.</div></div>
+      <div class="field"><span class="field-label">Delivers</span><div class="field-body"><code>generated-docs/export-requirements/requirements-application.md</code> (plus <code>fold-report.md</code> when amendments were folded; an amendment whose anchor can't be found stops the run before any write) — amendments folded into the body, prototype-only scaffolding stripped (the prototype-invariants appendix and the framework-internal target-mode table), fixture references rebased to backend-contract pointers, the prototype-scoping preamble dropped from the guidance sections, and a provenance block stamped in with a sha256 fingerprint of the exact source version, so a re-run can tell you whether the export is stale. Anything that can't be cleanly re-projected — a prototype-flavoured phrase inside a cited requirement, say — is left exactly as written and flagged in the provenance block and under the affected section, rather than quietly reworded. Self-describing for external readers via a citation legend.</div></div>
+      <div class="field"><span class="field-label">How to use</span><div class="field-body">Hand it over together with <code>generated-docs/requirements/draft-claims.ndjson</code> (the verbatim source quotes behind the citation tags). Re-running after the spec changes offers a one-click regenerate; the prior export is checkpointed to git first.</div></div>
+    </div>
+  </div>
+</details>
+
+<footer>
+  <p>Last updated 2026-10-16 · See <a href="./CLAUDE.md">CLAUDE.md</a> for the full project contract · Future-status methodologies omitted; promotions land via PR.</p>
+</footer>
+
+</div>
+
+<script>
+  (function () {
+    function openHashTarget() {
+      var hash = window.location.hash;
+      if (!hash || hash.length < 2) return;
+      var id = decodeURIComponent(hash.slice(1));
+      var el = document.getElementById(id);
+      if (!el) return;
+      // Clear previous hash-active highlight
+      document.querySelectorAll('.hash-active').forEach(function (n) { n.classList.remove('hash-active'); });
+      // If the target is a details element, expand it; highlight the target whatever its tag
+      if (el.tagName && el.tagName.toLowerCase() === 'details') {
+        el.open = true;
+      }
+      el.classList.add('hash-active');
+      // Also expand any parent details (in case of nested structure)
+      var parent = el.parentElement;
+      while (parent) {
+        if (parent.tagName && parent.tagName.toLowerCase() === 'details') {
+          parent.open = true;
+        }
+        parent = parent.parentElement;
+      }
+      // Scroll into view (slight delay to allow expansion paint)
+      setTimeout(function () {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 30);
+    }
+    window.addEventListener('hashchange', openHashTarget);
+    // Re-clicking a link to the current hash fires no hashchange — reopen it anyway
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (a && a.getAttribute('href') === window.location.hash) {
+        setTimeout(openHashTarget, 0);
+      }
+    });
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', openHashTarget);
+    } else {
+      openHashTarget();
+    }
+  })();
+</script>
+</body>
+</html>

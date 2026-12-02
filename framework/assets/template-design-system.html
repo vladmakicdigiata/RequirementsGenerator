@@ -1,0 +1,1362 @@
+<!--
+  ROLE: asset (HTML template). Rendered by
+  `framework/tools/design-system-render.cjs`, which
+  `framework/agents/design-system-styler/steps/step-06-artifact-generation.md`
+  runs once per run (and once more for the palette review file). The model never reads this file: this header comment is
+  the render tool's spec (see RENDER RULES below).
+  IMPLEMENTED BY: framework/tools/design-system-render.cjs — change both together
+
+  Purpose: Self-contained HTML scaffold for the brand design-system doc.
+  A doctype + inlined `<style>` + `<body>` — no external CSS/JS, and no
+  CDN resource other than the brand webfont links described below.
+  Viewable via `file://` in a browser; shareable with consultants without tooling.
+
+  Dual-purpose encoding:
+    1. <script type="application/json" id="design-tokens-<mode>"> — one
+       block per colour mode the file holds (light first when both exist),
+       each a full token set + provenance + metadata whose meta.mode equals
+       the id suffix. LLMs extract these blocks, JSON.parse them, and
+       consume tokens programmatically.
+    2. <main> visual sections — colour swatches, typography specimens, shadow
+       specimens, motion specimens, contrast pairs. Consultants verify the
+       brand by eye.
+
+  The duality replaces the old `.md` "Extraction Summary vs Brand sections"
+  split. Every token appears in both the JSON (machine) and the visual block
+  (human); drop a section in one, drop it in the other.
+
+  Section order — contractual, do not reorder:
+    1. <head>             — <title>, <meta>, {{BRAND_FONT_LINKS}}, inlined
+                            <style>.
+    2. <script id="design-tokens-<mode>"> — the JSON token block(s),
+                            light first.
+    3. <header class="brand-bar"> — sticky, full-width bar on the `brand`
+                            colour, outside <main>: brand mark, {{BRAND_LABEL}},
+                            "Design system · {{MODE_LABEL}}", anchor links
+                            to #colours, #typography, #effects, #contrast and
+                            #standards, and a Components link (to #components)
+                            whose hover menu design-system-blocks.cjs fills from
+                            the catalogue's render order (the COMPONENT_MENU
+                            marker comment, copied verbatim).
+                            It shows the identity-only `brand` the way an
+                            internal app's top menu would: labels, hover,
+                            focus and the underline use `on-brand` only —
+                            never `brand` or `primary` on the links.
+                            The menu is a manual popover shown on mouse hover
+                            or keyboard focus and hidden on leave or Escape —
+                            clicks only navigate. The bar's only script is
+                            the `brand` family script, which does that; no
+                            "current section" marker. Its CSS is in the
+                            component catalogue's Brand identity block.
+                            On a two-mode file the bar ends with the
+                            Light/Dark mode switch (see MODES).
+    4. <header class="doc-header"> — inside <main>: H1, attribution
+                            blockquote, generated-at line.
+    5. #colours           — 12 swatches (primary..info, plus the identity-only
+                            brand), each with hex, source-context, and
+                            provenance label.
+    6. #components        — Interactive component visualisations (buttons,
+                            form inputs, alerts, toasts, badges, cards, data table,
+                            list, breadcrumb, tabs, accordion, tooltip,
+                            modal, page loading, brand identity) rendered
+                            with the brand tokens. CSS-only interactivity
+                            (:hover /
+                            :focus / :active / :checked / <details>), except
+                            the family scripts the blocks tool injects from
+                            the catalogue (listed in its "Family scripts"
+                            section). The template itself carries no
+                            script. Each family also shows
+                            a labelled side-by-side state matrix using
+                            .cv-force-{state} classes so screenshots and
+                            PDF exports capture every state. Sourced from
+                            framework/agents/design-system-styler/data/
+                            component-catalogue.md — edit the catalogue to
+                            add, remove, or tweak families. Each family
+                            carries id="cv-family-<slug>" and ends with its
+                            own Back to top link; the section has no
+                            section-level one.
+    7. #typography        — 2 family specimens (heading + body), 8 size
+                            specimens (text-xs..text-4xl), 3 line-height
+                            specimens.
+    8. #effects           — 3 shadow specimens (sm/md/lg) on sample cards,
+                            3 transition specimens + 1 easing specimen as an
+                            animated dot.
+    9. #contrast          — 4 contrast pairs (text/text-muted × bg/surface),
+                            each rendered as text on its actual bg with the
+                            ratio + pass/fail annotation. Adjustments line.
+   10. {{STANDARDS_BLOCK}} — replaced by the verbatim contents of
+                             framework/assets/design-system-standards.html by
+                             design-system-blocks.cjs (via the render tool). The standards file opens with its
+                             own <section id="standards"> wrapper.
+   11. <style id="brand-font-faces"> — last child of <body>. Emitted verbatim
+                            with its /* BRAND_FONT_FACES */ marker; filled
+                            after `Write` by `font-embed.cjs inject`; never
+                            rendered by the LLM. Last, so a reader of the JSON
+                            block or the top of the file never meets the
+                            base64.
+
+  Responsive layout: the doc is intentionally flexible — every grid uses
+  `auto-fit, minmax(...)` so swatches, shadows, and contrast cards reflow
+  without media queries. The two fixed 2-col grids (`.type-specimen`,
+  `.motion-row`) collapse to single-column at <= 720px via the media
+  queries block at the end of `<style>`. Swatches reflow from horizontal
+  to vertical at <= 480px so the colour band stays legible on phones.
+
+  Placeholders (string substitution). The render tool fills each one in a
+  single pass; escaping is pinned in RENDER RULES below:
+
+    {{BRAND_LABEL}}            — short name of the first `used` reference: a
+                                 URL's host without a leading `www.` (e.g.
+                                 "absa.co.za"), or a PDF's file name without
+                                 `.pdf` (e.g. "acme-brand-guide").
+    {{GENERATED_AT}}           — ISO-8601 date the artefact was rendered.
+    {{MODE_TITLE}}             — plain text for <title>: "Light", "Dark" or
+                                 "Light + Dark" — the mode(s) this file holds.
+    {{MODE_LABEL}}             — the brand bar's and the H1's mode name. One
+                                 mode: plain "Light" or "Dark". Two modes:
+                                 <span class="mode-light">Light</span><span class="mode-dark">Dark</span>,
+                                 so it always names the effective mode.
+    {{MODE_SWITCH}}            — the Light/Dark switch, right after the brand
+                                 bar's </nav>; the empty string on a one-mode
+                                 file. See MODES below.
+    {{THEME_VARS}}             — every mode-varying CSS custom property, in
+                                 per-mode blocks, then the review tab CSS
+                                 and the mode-switch CSS where they apply.
+                                 See THEME VARS below.
+    {{ATTRIBUTION_PARAGRAPH}}  — pre-rendered inner HTML of the attribution
+                                 blockquote, built from meta.references per
+                                 RENDER RULES below.
+    {{TOKENS_JSON_BLOCKS}}     — one <script type="application/json"
+                                 id="design-tokens-<mode>"> element per mode,
+                                 light first, each holding that mode's token
+                                 set serialised as JSON with 2-space indent.
+                                 See JSON SHAPE below.
+    {{PALETTE_TABS}}           — empty string in a final file; the Option 1 /
+                                 Option 2 tab bar in a review file. See
+                                 THEME VARS below.
+    {{COLOUR_SWATCHES}}        — pre-rendered HTML for the 12 colour rows.
+                                 See COLOUR ROW SCHEMA below.
+    {{TYPE_FAMILY_SPECIMENS}}  — pre-rendered HTML for heading + body family.
+                                 See TYPE SPECIMEN SCHEMA below.
+    {{TYPE_SIZE_SPECIMENS}}    — pre-rendered HTML for 8 size specimens.
+    {{TYPE_LH_SPECIMENS}}      — pre-rendered HTML for 3 line-height specimens.
+    {{SHADOW_SPECIMENS}}       — pre-rendered HTML for 3 shadow cards.
+    {{MOTION_SPECIMENS}}       — pre-rendered HTML for 3 transition rows +
+                                 1 easing row. See MOTION SCHEMA below.
+    {{CONTRAST_PAIRS}}         — pre-rendered HTML for 4 text-on-bg blocks.
+                                 See CONTRAST PAIR SCHEMA below.
+    {{CONTRAST_ADJUSTMENTS}}   — adjustments line (or "none").
+    On a two-mode file the colour, shadow, contrast and attribution
+    placeholders are rendered once per mode (see MODES).
+    The last three are filled after every other placeholder, in the same
+    process: the render tool calls injectBlocks from
+    framework/tools/design-system-blocks.cjs, then its checkInjected:
+    {{COMPONENT_STYLES}}       — the catalogue's single fenced css block,
+                                 with all {{typography.*.value}} /
+                                 {{effects.*.value}} references token-
+                                 substituted from the file's first
+                                 design-tokens JSON block (shadow
+                                 references become var(--e-shadow-*)).
+                                 Colours are var(--c-*) / var(--on-*)
+                                 references and the catalogue's neutrals
+                                 rgba(var(--cv-ink),…), all resolved by
+                                 {{THEME_VARS}}. Sits inside
+                                 the <style> block, before </style>.
+    {{COMPONENT_SPECIMENS}}    — one wrapper per enabled family (live
+                                 demo + states matrix), in catalogue
+                                 render order, then each family script.
+    {{STANDARDS_BLOCK}}        — verbatim contents of
+                                 framework/assets/design-system-standards.html.
+
+  JSON SHAPE — each token block in {{TOKENS_JSON_BLOCKS}} serialises to this:
+
+    {
+      "meta": {
+        "references":         [ {"kind": "<url | pdf>",
+                                 "ref": "<url or documentation/... path>",
+                                 "status": "<used | failed — <reason> |
+                                            skipped — <reason>>"} ],
+        "extraction_date":    "<ISO date>",
+        "extraction_status":  "<success | not_applicable | fetch_failed | no_css |
+                                css_fetch_failed | insufficient_data |
+                                workspace_read_failed | playwright_unavailable>",
+        "css_source_type":    "<string-or-null>",
+        "css_source_url":     "<url-or-null>",
+        "mode":               "<light | dark>",
+        "mode_choice":        "<light-only | dark-only | both>",
+        "hue_source":         "<extracted-light | extracted-dark |
+                                extracted-both | declared-light>",
+        "primary":            "<true | false>",
+        "palette_option":     "<neutral | site-colour | null>",   // the option
+                                // the consultant picked when two palettes were
+                                // offered (step-07); null when only one existed
+        "brand_fonts": {
+          "families": [
+            {"role": "heading", "brand": "<family>", "loadable": "<family>",
+             "param": "<google-family-param>",
+             "status": "<google-native | substituted | unverified>",
+             "delivery": "<embedded | link>",
+             "evidence": "<which ladder tier decided it>"},
+            {"role": "body",    ... }
+          ],
+          "links": ["<one css2 url per distinct link-delivery family>"],
+          "embedded_bytes": <raw font bytes embedded in this file>
+        }
+      },
+      "colours": {
+        "primary":    {"hex": "#RRGGBB", "prov": "extracted|system-derived", "source": "<source context>"},
+        "secondary":  { ... },
+        "accent":     { ... },
+        "background": { ... },
+        "surface":    { ... },
+        "text":       { ... },
+        "text_muted": { ... },
+        "brand":      { ... },   // identity-only: header bar / logo strip /
+                                 // brand mark / empty-state illustration.
+                                 // NEVER a button, link, badge, focus ring or
+                                 // text colour. Mode-invariant; always present.
+        "success":    { ... },   // house status set, system-derived
+        "warning":    { ... },   // house status set, system-derived
+        "error":      { ... },   // house status set, system-derived
+        "info":       { ... }    // house status set, system-derived
+      },
+      "typography": {
+        "heading_family": {"value": "<family stack>", "prov": "...", "source": "..."},
+        "heading_weight": { ... },
+        "body_family":    { ... },
+        "body_weight":    { ... },
+        "size_xs":        { ... },
+        "size_sm":        { ... },
+        "size_base":      { ... },
+        "size_lg":        { ... },
+        "size_xl":        { ... },
+        "size_2xl":       { ... },
+        "size_3xl":       { ... },
+        "size_4xl":       { ... },
+        "lh_tight":       { ... },
+        "lh_base":        { ... },
+        "lh_loose":       { ... }
+      },
+      "effects": {
+        "shadow_sm":       {"value": "<box-shadow declaration>", "prov": "...", "source": "..."},
+        "shadow_md":       { ... },
+        "shadow_lg":       { ... },
+        "transition_fast": {"value": "<duration>", "prov": "...", "source": "..."},
+        "transition_base": { ... },
+        "transition_slow": { ... },
+        "easing_standard": {"value": "<cubic-bezier(...) or keyword>", "prov": "...", "source": "..."}
+      },
+      "contrast": {
+        "text_on_background":       {"ratio": 7.2, "status": "Pass"},
+        "text_on_surface":          { ... },
+        "text_muted_on_background": { ... },
+        "text_muted_on_surface":    { ... },
+        "adjustments": "<the helper's adjustment lines joined with '; ', or 'none'>"
+      }
+    }
+
+  meta.brand_fonts.families[].status IS NOT A PROVENANCE MARKER. `prov` has
+  exactly two values (extracted | system-derived) and that set is
+  closed — a substituted family keeps whichever marker it already had, because
+  substitution is about delivery, not about where the value came from. `status`
+  answers a different question ("can this face be fetched?"), which is why it
+  lives in `meta` alongside `extraction_status` rather than on the token. Do not
+  add a third `prov` value for it.
+
+  brand_fonts is derived from the two typography family tokens, and typography
+  is mode-invariant, so this object is BYTE-IDENTICAL in the light and dark
+  token sets. Canonical definition of every field, and of the ladder that sets
+  `status`: framework/agents/design-system-styler/data/font-availability-rules.md.
+
+  12 colours + 15 typography + 7 effects = 34 tokens. The colour roles are
+  assigned by framework/tools/colour-tokens.cjs: primary / secondary / accent
+  never sit in the reserved red -> orange -> amber zone; a red brand shows only
+  through `brand`.
+
+  THEME VARS — {{THEME_VARS}} declares, per mode, one CSS custom property
+  per colour token and one measured label colour per fill, so the component
+  CSS and the swatches never hold a literal brand hex:
+
+      --c-primary --c-secondary --c-accent --c-background --c-surface
+      --c-text --c-text-muted --c-brand --c-success --c-warning --c-error
+      --c-info
+      --on-primary --on-secondary --on-accent --on-brand --on-success
+      --on-warning --on-error --on-info
+
+  then that mode's three shadows and the catalogue's neutral ink:
+
+      --e-shadow-sm --e-shadow-md --e-shadow-lg  (the mode's effects.shadow_*)
+      --cv-ink                                   (0,0,0 light; 255,255,255 dark)
+
+  Each mode's declarations open with that mode's 16 DOC CHROME lines (below).
+  `--on-*` values are measured on-colours (never `surface`): the render tool
+  computes them with colour-tokens.cjs onColours, the helper's own function,
+  from that mode's colour hexes.
+  One mode: one `:root { … }` block. Two modes: the light declarations as the
+  `:root { … }` block — the default, so a browser with no colour-scheme
+  preference shows light — then the dark declarations under the
+  effective-dark rule (see MODES).
+  A final file has {{PALETTE_TABS}} as the empty string. A review file
+  (.workspace/review.html, two palettes offered) emits that same structure
+  twice: once with base `:root:has(#palette-neutral:checked)` and once with
+  base `:root:has(#palette-site-colour:checked)`, and {{PALETTE_TABS}}
+  becomes two radio inputs (#palette-neutral checked by default,
+  #palette-site-colour) with their labels: CSS only, no script, works via
+  file://. Because every colour in the components and swatches is a
+  var(--c-*) / var(--on-*) reference, switching the radio or the mode
+  re-colours the whole page without a second catalogue render. Review files
+  are never consumed by /prototype (they live in .workspace/ and are deleted
+  on accept).
+
+  COLOUR ROW SCHEMA — {{COLOUR_SWATCHES}} substitutes 12 <li> blocks of:
+
+      <li class="swatch-row swatch-{{token}}">
+        <div class="swatch" style="background:var(--c-{{token-slug}})" aria-hidden="true"></div>
+        <div class="swatch-meta">
+          <strong class="swatch-token">{{token-name}}</strong>
+          <code class="swatch-hex">{{hex}}</code>
+          <span class="swatch-source">{{source-context}}</span>
+          <span class="prov prov-{{prov-slug}}">{{prov}}</span>
+        </div>
+      </li>
+
+  TYPE SPECIMEN SCHEMA — every family/size/line-height specimen is a
+  <div class="type-specimen"> with a meta column and a sample column:
+
+      <div class="type-specimen">
+        <div class="type-meta">
+          <span class="token-name">{{token-name}}</span>
+          <span class="token-value">{{value}}</span>
+          <span class="type-source">{{source-context}}</span>
+          <span class="prov prov-{{prov-slug}}">{{prov}}</span>
+        </div>
+        <div class="type-sample" style="{{inline-style-using-this-token}}">
+          The quick brown fox jumps over the lazy dog 1234567890
+        </div>
+      </div>
+
+  The inline style is computed per token kind:
+    - heading_family / body_family: style="font-family: {{value}}; font-weight: {{paired-weight}};"
+    - heading_weight / body_weight: rendered inside the corresponding family
+      row (sample uses both); single weight row may also be shown with a
+      sample at font-weight: {{value}}.
+    - size_*:  style="font-size: {{value}};"
+    - lh_*:    style="line-height: {{value}};"
+              (sample is two lines so the line-height is visible)
+
+  MOTION SCHEMA — {{MOTION_SPECIMENS}} substitutes 4 <div class="motion-row">:
+
+      <div class="motion-row">
+        <div class="type-meta">
+          <span class="token-name">{{token-name}}</span>
+          <span class="token-value">{{value}}</span>
+          <span class="prov prov-{{prov-slug}}">{{prov}}</span>
+        </div>
+        <div class="motion-track" aria-hidden="true">
+          <div class="motion-dot"
+               style="animation-duration: {{duration-or-2s-for-easing}};
+                      animation-timing-function: {{easing-value-or-token}};">
+          </div>
+        </div>
+        <div class="type-source">{{source-context}}</div>
+      </div>
+
+  For the easing_standard row, animation-duration is set to a fixed 2s so the
+  easing curve is visible. For each transition_* row, animation-timing-function
+  uses the brand's easing_standard value.
+
+  CONTRAST PAIR SCHEMA — {{CONTRAST_PAIRS}} substitutes 4 <div class="contrast-card">:
+
+      <div class="contrast-card" style="background: {{bg-hex}}; color: {{fg-hex}};">
+        <p class="sample">
+          {{pair-label}}: The quick brown fox jumps over the lazy dog
+        </p>
+        <div class="contrast-meta">
+          <span class="contrast-ratio">{{ratio}}:1</span>
+          <span class="{{status-class}}">{{status}}</span>
+        </div>
+      </div>
+
+  The four pairs, in order: text on background, text on surface, text-muted
+  on background, text-muted on surface ({{pair-label}}). status-class is
+  `status-pass` when the raw ratio is >= 4.5, otherwise `status-fail`;
+  {{ratio}} is displayed truncated (pinned decision 1 below).
+
+  SHADOW CARD SCHEMA — {{SHADOW_SPECIMENS}} substitutes 3 cards
+  (shadow-sm / shadow-md / shadow-lg):
+
+      <div class="shadow-card" style="box-shadow: {{value}};">
+        <div class="token-name">{{token-name}}</div>
+        <code class="token-value">{{value}}</code>
+        <div class="type-source">{{source-context}}</div>
+        <span class="prov prov-{{prov-slug}}">{{prov}}</span>
+      </div>
+
+  Sample text in every typography / contrast block is the fixed pangram
+  "The quick brown fox jumps over the lazy dog 1234567890" so the consultant
+  sees a consistent string across all specimens.
+
+  RENDER RULES — design-system-render.cjs implements everything below (moved
+  here from artifact-generation.md and step-06 §F, 2026-11-10). Each indented
+  sentence is emitted verbatim with its {{slot}} filled.
+  test_tool_sentences_in_template_header (design-system-render.test.cjs)
+  checks every one against the tool's EMITTED_SENTENCES, so change both
+  together.
+
+  Pinned decisions (2026-11-10):
+    1. Ratio display. The displayed {{ratio}} is the raw ratio TRUNCATED to
+       one decimal, not rounded: 4.46 shows 4.4:1, so a failing pair never
+       shows 4.5:1.
+    2. Escaping. Reference strings, `source` strings, the font names in the
+       substitution lines and BRAND_LABEL are HTML-escaped (& to &amp;, < to
+       &lt;; inside an attribute also " to &quot;). Token VALUES (hex codes,
+       lengths, font stacks, shadows) are not escaped: the tool fails closed
+       if one contains ", < or >. The design-tokens JSON is serialised with
+       every < written as \u003c, so it can neither close its <script>
+       element nor open a comment; JSON.parse returns it unchanged.
+    3. On-colours and contrast pairs are computed, not copied. The tool calls
+       colour-tokens.cjs onColours over the file's 12 colour hexes, and
+       contrast(fg, bg) for the four pairs. ratio = the raw ratio rounded to
+       2 decimals; status = Pass when the RAW ratio is >= 4.5 — the same test
+       the helper's adjustment lines and step-05b's cv_pass_count use, so a
+       raw 4.4951 stores 4.5 but is a Fail everywhere. Any `contrast` in the
+       tool's input is replaced.
+
+  {{BRAND_FONT_LINKS}} — one line per meta.brand_fonts.links entry, indented
+  two spaces, the URL verbatim (its & is not escaped):
+      <link rel="stylesheet" href="{{url}}">
+  With no links, one line indented two spaces: an HTML comment whose text is
+      brand fonts are embedded at the end of this file
+  Never merge two families into one family=A&family=B request.
+
+  {{ATTRIBUTION_PARAGRAPH}} — four parts, in this order.
+    1. Base sentence:
+         Brand colours{{and-fonts}} extracted from {{used-references}}.
+       then a space and:
+         Sizes, line heights, shadows, motion and the status colours are
+         system-derived house defaults for internal data-management tools;
+         any colour the references did not give is system-derived by the
+         colour helper.
+       {{and-fonts}} is " and fonts" when heading_family or body_family has
+       prov extracted. Otherwise it is empty and the base gains a space and:
+         Fonts are the interim fallback (Inter).
+       {{used-references}} lists every used reference in order, joined with
+       ", ": a URL as <a href="{{url}}">{{url}}</a>, a PDF as
+       <code>{{file}}.pdf</code> (brand guide).
+    2. Not used, only when a reference failed or was skipped:
+         <br>Not used: {{ref}} ({{status}})
+       with every further entry appended as ", {{ref}} ({{status}})".
+    3. Mode clause. On the hue-source variant, when the file also holds the
+       other mode:
+         <br><br>This is the <strong>{{mode}}</strong> variant, and it is
+         the hue source for this run — its palette is the one grounded in
+         the source above. Use the switch in the top bar to see the
+         <strong>{{derived_mode}}</strong> variant, which is derived from
+         these same brand hues.
+       On a one-mode file: nothing. On the other variant (the derived one;
+       the second variant of an extracted-both run gets this clause too,
+       ported as-is):
+         <br><br>This is the derived <strong>{{mode}}</strong> variant —
+         the palette is derived from the same brand hues as the
+         <strong>{{hue_source_mode}}</strong> variant, <strong>not
+         separately extracted</strong>. Only 11 colour and 3 shadow tokens
+         differ between the two variants; the <code>brand</code> identity
+         colour, typography and motion are shared verbatim.
+    4. Always:
+         <br><br>Every token below carries a provenance marker —
+         <code>extracted</code> if the value was found in a brand reference
+         (a page's CSS or a PDF brand guide), <code>system-derived</code> if
+         a fixed rule produced it (house default, colour helper, or
+         derivation from the other mode). Review before proceeding.
+  On a two-mode file the paragraph is built once per mode, and each is
+  wrapped in <span class="mode-<mode>">, light first.
+
+  {{COLOUR_SWATCHES}} — 12 rows in the order primary, secondary, accent,
+  background, surface, text, text_muted, brand, success, warning, error,
+  info; {{token-name}} is the key with _ written as -. The brand row's
+  source-context ends with:
+      — identity only (header / logo strip / brand mark / empty state; never
+      a button, link, badge, focus ring or text)
+
+  {{TYPE_FAMILY_SPECIMENS}} — one render note, then the heading and body
+  rows. Each row's token-name is heading-family / body-family; a second
+  <span class="token-value">{{role}}-weight: {{weight}}</span> follows the
+  value, and the sample style is font-family plus the paired weight. The
+  render note, when every family is embedded:
+      <p class="type-render-note">The brand families below are embedded in
+      this file, so these samples show the real letterforms with or without
+      a network connection — the token value is always the contract.</p>
+  when any family has delivery link ({{linked-families}} = the distinct
+  loadable names of those entries, joined with " and "):
+      <p class="type-render-note">{{linked-families}} could not be embedded
+      and load from Google Fonts; without a network connection those samples
+      fall back to your system font.</p>
+  A slot whose meta.brand_fonts entry is not google-native gets one
+  <span class="type-source"> line after its source, before the prov badge:
+    substituted, evidence beginning "site @font-face":
+      {{brand}} is served by the site as {{loadable}} — rendering in {{loadable}}
+    any other substituted:
+      {{brand}} is licensed and not on Google Fonts — rendering in {{loadable}}
+    unverified:
+      {{brand}} could not be confirmed on Google Fonts — rendering in {{loadable}}
+
+  {{TYPE_SIZE_SPECIMENS}} — token-names text-xs .. text-4xl. {{TYPE_LH_SPECIMENS}}
+  — line-height-tight / -base / -loose, the sample the pangram twice.
+  {{MOTION_SPECIMENS}} — transition-fast, transition-base, transition-slow,
+  easing-standard, per MOTION SCHEMA.
+
+  {{CONTRAST_ADJUSTMENTS}} — "none", or this palette's helper adjustment
+  lines (HTML-escaped) joined with "; ". The same lines, joined the same way,
+  are the JSON's contrast.adjustments. On a two-mode file each mode's line is
+  wrapped in <span class="mode-<mode>">, light first.
+
+  REVIEW RENDER (--review: two palettes offered, no pick yet). One
+  .workspace/review.html holds every mode, so the palette tabs and the mode
+  switch together give up to 4 states. There is one JSON block per mode, each
+  the neutral palette's tokens with meta.palette_option null. Everything not
+  listed here is a final render's (the mode switch included).
+    {{THEME_VARS}} — the THEME VARS structure twice, under base
+    :root:has(#palette-neutral:checked) and under base
+    :root:has(#palette-site-colour:checked), then this tab CSS:
+      .palette-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+      .palette-tabs input { position: absolute; opacity: 0; pointer-events: none; }
+      .palette-tabs label { padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; }
+      .palette-tabs input:checked + label { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+      .palette-tabs input:focus-visible + label { outline: 2px solid var(--fg); outline-offset: 2px; }
+      .palette-tabs .palette-note { flex-basis: 100%; margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+      :root:has(#palette-neutral:checked) .pal-site-colour, :root:has(#palette-site-colour:checked) .pal-neutral { display: none; }
+    {{PALETTE_TABS}} — a <div class="palette-tabs" role="radiogroup"
+    aria-label="Palette option"> holding:
+      <input type="radio" name="palette" id="palette-neutral" checked><label for="palette-neutral">Option 1 — neutral (primary {{neutral_primary_hex}})</label>
+      <input type="radio" name="palette" id="palette-site-colour"><label for="palette-site-colour">Option 2 — site colour (primary {{site_colour_primary_hex}})</label>
+      <p class="palette-note">Review file — the two options differ only in
+      primary, secondary and accent. Pick one in the chat; the final file
+      holds only the chosen palette.</p>
+    Each {{*_primary_hex}} is that option's primary hex. On a two-mode file
+    whose two modes give the option different primaries, it is each mode's
+    hex wrapped in <span class="mode-<mode>">, light first, so the label names
+    the effective mode's primary.
+    The primary, secondary and accent swatch hex labels (of each mode) carry both values:
+    <code class="swatch-hex"><span class="pal-neutral">{{hex}}</span><span class="pal-site-colour">{{hex}}</span></code>.
+    {{CONTRAST_ADJUSTMENTS}} wraps each palette's line in a pal-neutral /
+    pal-site-colour span when the two lines differ (inside the mode span on
+    a two-mode file).
+
+  COMPONENT SECTION — {{COMPONENT_STYLES}} and {{COMPONENT_SPECIMENS}} are
+  sourced from `framework/agents/design-system-styler/data/component-catalogue.md`.
+  The catalogue owns the single CSS block + per-family (live demo + states
+  matrix) HTML snippets + optional family scripts. The model never reads it:
+  the render tool calls injectBlocks from
+  framework/tools/design-system-blocks.cjs, which token-substitutes any
+  `{{typography.*.value}}` / `{{effects.*.value}}` references inside the
+  catalogue from the file's first design-tokens JSON block (shadow
+  references become var(--e-shadow-*); colours are `var(--c-*)` /
+  `var(--on-*)` references and neutrals `rgba(var(--cv-ink),…)`, all
+  resolved by {{THEME_VARS}}),
+  and fills the resulting CSS into {{COMPONENT_STYLES}} and the resulting
+  HTML into {{COMPONENT_SPECIMENS}}, followed by each family script,
+  unsubstituted. It also fills the brand bar's Components menu (the
+  COMPONENT_MENU marker comment) with one link per enabled family.
+
+  Live components react to real :hover / :focus / :active / :disabled /
+  :checked in a browser. The matched .cv-force-{state} classes render the
+  same visuals statically for screenshots / PDF export. Tabs use hidden
+  radio inputs + :checked; modal uses native <details>/<summary>. No JS
+  except the family scripts (listed in the catalogue's "Family scripts"
+  section), injected inline by the blocks tool.
+
+  No <script> tags in this template — the JSON blocks the tool renders are
+  data, not code. The
+  rendered file adds only the inline family scripts; never a `<script src>`.
+  The file is openable via file://.
+
+  BRAND FONTS — embedded first, linked only as a fallback.
+  The brand faces (latin + latin-ext) are EMBEDDED as data URIs in the
+  <style id="brand-font-faces"> block at the end of <body>, filled by
+  `font-embed.cjs inject` after the file is written. The file stays one
+  self-contained file and renders the real letterforms offline, on a client
+  network that blocks Google, and in a sandboxed preview. See
+  `framework/agents/design-system-styler/data/font-availability-rules.md` §6.4.
+
+  {{BRAND_FONT_LINKS}} in <head> remains the ONE deliberate exception to "no
+  CDN resources", and it is narrower than before: one <link rel="stylesheet">
+  per family whose embedding FAILED at generation (`delivery: "link"`),
+  pointing at fonts.googleapis.com. No scripts, no images, no other host.
+  Rendered by the render tool from `meta.brand_fonts.links` (§6.3); when
+  every family is embedded it renders a comment and no link at all.
+
+  Why the link still earns the exception: without it, a family that could not
+  be embedded renders in the reader's system fallback while its label says
+  `'Manrope', sans-serif`. Offline, that request simply fails and the specimen
+  falls through to the generic terminal that font-rules.md §4 guarantees every
+  emitted stack carries. Order per family: embedded face → Google link →
+  generic terminal.
+
+  Do not "restore" the invariant by deleting the placeholder, and do not
+  broaden it: a second host, a `<script src>`, or a remote image is a different
+  decision and this comment does not authorise it. Every link names a
+  loadable family drawn from the verified list or verified this run, so the
+  artefact never requests a face that is not known to exist.
+
+  MODES — one file holds every mode in files_to_write:
+
+    Output: generated-docs/design-system/design-system.html
+
+  The per-mode design-system-light.html / design-system-dark.html files are
+  the PREVIOUS FORMAT: step-06 retires them on its first successful final
+  render, and /prototype reads them only when no design-system.html exists.
+
+  Which modes are written is decided in step-05b: the mode(s) the consultant
+  asked for, plus the HUE-SOURCE mode always. The hue source is the scheme
+  the brand references' background puts it in — sites ship dark by default
+  as often as light — or light when no reference declared a background
+  (declared-light). The other
+  mode is DERIVED from the hue source per
+  `framework/agents/design-system-styler/data/cross-mode-derivation-rules.md`,
+  and is never claimed as extracted.
+
+  A one-mode file is a plain single-mode document: one token block, one
+  `:root` block, no switch. A two-mode file holds both token sets and a
+  Light ↔ Dark switch in the brand bar. The switch is pure CSS — no script,
+  no remembered state, no "System" option. On load the page shows the OS
+  mode (prefers-color-scheme; no preference counts as light). The #mode-flip
+  checkbox means "show the opposite of the OS": its accessible name is
+  "Switch colour mode", and the visible label and the knob follow the
+  EFFECTIVE mode, never the checkbox state. {{MODE_SWITCH}} is:
+      <label class="mode-switch"><input type="checkbox" id="mode-flip" aria-label="Switch colour mode" aria-describedby="mode-flip-state"><span class="mode-switch-track" aria-hidden="true"></span><span class="mode-switch-text" id="mode-flip-state"><span class="mode-light">Light</span><span class="mode-dark">Dark</span></span></label>
+
+  The effective-dark rule wraps a rule body so it applies only while the
+  effective mode is dark (the tool's whenDark; whenLight is its mirror, the
+  two selectors swapped):
+      @media (prefers-color-scheme: dark) { <base>:not(:has(#mode-flip:checked))<rest> { <body> } }
+      @media not all and (prefers-color-scheme: dark) { <base>:has(#mode-flip:checked)<rest> { <body> } }
+  Never test for a light preference: a browser with no preference would then
+  match neither branch. Write the negation as `not all and (…)`, never a bare
+  `not (…)`: Safari 15.4–16.3 support :has() but drop the Level 4 form.
+  The checkbox keeps the fixed accessible name and points aria-describedby at
+  the switch text, whose hidden child is skipped, so a screen reader also hears
+  the effective mode.
+
+  Mode-varying HTML — the swatches, shadow cards and contrast cards — is
+  rendered once per mode, light first, each row's / card's class gaining
+  mode-light or mode-dark; the attribution paragraph and the adjustments line
+  are wrapped in <span class="mode-<mode>">. Typography and motion are shared
+  verbatim across modes, so their specimens render once. The mode-switch CSS,
+  emitted at the end of {{THEME_VARS}} on a two-mode file only, styles the
+  switch in on-brand (it sits in the brand bar) and hides the variant of the
+  mode that is not effective — never by display: revert, which would drop a
+  row's own display:
+      .mode-switch { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; margin-left: auto; color: var(--on-brand); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+      .mode-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+      .mode-switch-track { position: relative; width: 44px; height: 24px; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--on-brand); }
+      .mode-switch-track::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--on-brand); transition: transform 150ms; }
+      #mode-flip:focus-visible + .mode-switch-track { outline: 2px solid var(--on-brand); outline-offset: 2px; }
+      @media (max-width: 760px) { .brand-bar-nav { order: 1; } }
+      @media (prefers-color-scheme: dark) { :root:has(#mode-flip:checked) .mode-dark { display: none; } }
+      @media not all and (prefers-color-scheme: dark) { :root:not(:has(#mode-flip:checked)) .mode-dark { display: none; } }
+      @media (prefers-color-scheme: dark) { :root:not(:has(#mode-flip:checked)) .mode-light { display: none; } }
+      @media not all and (prefers-color-scheme: dark) { :root:has(#mode-flip:checked) .mode-light { display: none; } }
+      @media (prefers-color-scheme: dark) { :root:not(:has(#mode-flip:checked)) .mode-switch-track::after { transform: translateX(20px); } }
+      @media not all and (prefers-color-scheme: dark) { :root:has(#mode-flip:checked) .mode-switch-track::after { transform: translateX(20px); } }
+
+  The bar's clearance for in-page links is scroll-margin-top on main [id]
+  (72px; 108px under 760px, in the catalogue's brand CSS), never a page-wide
+  scroll-padding-top: that would also cover the sticky bar itself, so
+  focusing the switch's checkbox — every click on it — would scroll the page.
+
+  The component CSS is mode-free: the catalogue's neutral ink rewrite
+  (documented in the catalogue) and the per-mode --e-shadow-* vars mean one
+  copy of it serves both modes.
+
+  DOC CHROME — each mode's THEME VARS declarations open with that mode's
+  `color-scheme` declaration plus the 15 custom properties that style the
+  DOCUMENTATION UI (page background, body text, section cards, code chips,
+  provenance badges, the contrast-card meta strip). These are NOT brand
+  tokens: they are identical for every run and every brand, so the render
+  stays deterministic, and they are NOT subject to the four-pair token
+  contrast gate (the values below are hand-checked >= 4.5:1).
+  The tool takes them verbatim from these two literal blocks:
+
+    light:
+      color-scheme: light;
+      --bg: #fafafa;
+      --fg: #1a1a1a;
+      --muted: #5a5a5a;
+      --border: #d4d4d4;
+      --border-strong: #8a8a8a;
+      --section-bg: #ffffff;
+      --card-bg: #ffffff;
+      --code-bg: #f0f0f0;
+      --prov-extracted: #2a8a2a;
+      --prov-inferred: #b86a00;
+      --status-fail: #b81a1a;
+      --prov-extracted-bg: rgba(42,138,42,.12);
+      --prov-inferred-bg: rgba(184,106,0,.12);
+      --meta-overlay-bg: rgba(255,255,255,.85);
+      --shadow-card: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04);
+
+    dark:
+      color-scheme: dark;
+      --bg: #15171a;
+      --fg: #e8eaed;
+      --muted: #a0a6ad;
+      --border: #33383f;
+      --border-strong: #6b7280;
+      --section-bg: #1c1f24;
+      --card-bg: #23272e;
+      --code-bg: #24282e;
+      --prov-extracted: #4ade80;
+      --prov-inferred: #fbbf24;
+      --status-fail: #f87171;
+      --prov-extracted-bg: rgba(74,222,128,.16);
+      --prov-inferred-bg: rgba(251,191,36,.16);
+      --meta-overlay-bg: rgba(0,0,0,.55);
+      --shadow-card: 0 1px 2px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.06);
+
+  The chrome's TYPEFACE is part of the same deal, and is deliberately
+  `system-ui, sans-serif` in the `html, body` rule below. The reviewer's eye
+  must separate document furniture from the brand specimens — a doc rendered in
+  the brand font makes every specimen look correct, because the surrounding
+  page agrees with it. It is therefore EXEMPT from the non-brand-family
+  prohibition in font-rules.md §1, which governs brand family tokens only.
+
+  This reason is now the ONLY reason, and it carries the whole decision alone.
+  The second one used to be "the artefact loads no webfont, so the chrome has
+  nothing else it could honestly use" — no longer true now that
+  {{BRAND_FONT_LINKS}} loads the brand faces. The chrome could render in the
+  brand font, and must still not: the separation argument was always the
+  load-bearing one, and a loaded webfont makes honouring it MORE important,
+  not less. Do not let the brand family reach the chrome.
+
+  Do not "fix" this back to a long platform stack. The previous value ended
+  `..., Roboto, "Helvetica Neue", Arial, sans-serif` and was the only literal
+  Arial in the pipeline. Note also that trimming to
+  `-apple-system, BlinkMacSystemFont, sans-serif` would be WORSE than either:
+  on Windows the two Apple keywords match nothing, so the chrome falls through
+  to `sans-serif`, and Chrome's default sans-serif on Windows IS Arial — you
+  would remove the name and keep the rendering. `system-ui` resolves to Segoe
+  UI on Windows and SF Pro on macOS in one keyword, with no legacy names.
+
+  Three chrome notes worth knowing before editing these values:
+
+    - color-scheme IS LOAD-BEARING, not decoration. It is the only thing
+      that tells the browser what colour to paint the parts of a form
+      control the UA draws itself: the date/time picker indicator, number
+      spinners, the native checkbox and radio, the <select> dropdown popup,
+      and scrollbars. Its default (`light`) makes the browser draw a BLACK
+      calendar glyph inside every `<input type="date">` — invisible against
+      a dark render's `surface`, which is exactly the bug this declaration
+      fixes. It is a THEME VARS line, so it follows the effective mode, and the component
+      catalogue must NOT try to recolour those parts itself (no fill, no
+      invert() filter) — a literal colour can only ever be right in one of
+      the two modes. See component-catalogue.md -> "Native-control policy".
+
+    - --meta-overlay-bg MUST flip between modes. `.contrast-meta` sets no
+      `color` of its own; it inherits the token-driven `color: {{fg-hex}}`
+      from the inline style on `.contrast-card`. On a dark render that
+      inherited colour is near-white, so a light overlay would put
+      near-white text on a near-white strip and the ratio would be
+      unreadable. The dark overlay is a dark scrim for exactly this reason.
+
+    - Dark shadow specimens read SUBTLY BY DESIGN. A raised-alpha black
+      shadow on a dark --card-bg is genuinely low-contrast — that is how it
+      will look in the real dark application, where elevation is carried
+      mainly by a lighter `surface` token. The three-step dark ladder
+      (--bg < --section-bg < --card-bg) keeps the card itself visible, and
+      each specimen prints its literal token value alongside regardless.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design System ({{MODE_TITLE}}) — {{BRAND_LABEL}}</title>
+{{BRAND_FONT_LINKS}}
+  <style>
+{{THEME_VARS}}
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    /* Clears the sticky brand bar for in-page links. On the targets, not a
+       page-wide scroll-padding-top, which would also cover the bar itself
+       and make every click on the mode switch scroll the page. */
+    main [id] { scroll-margin-top: 72px; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    header.doc-header {
+      margin-bottom: 24px;
+    }
+
+    /* The sticky brand bar's own CSS (`.brand-bar*`) lives in the component
+       catalogue's Brand identity block, so it takes the brand heading font. */
+
+    h1 {
+      font-size: 28px;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+    }
+
+    blockquote.attribution {
+      margin: 0;
+      padding: 12px 16px;
+      border-left: 3px solid var(--border-strong);
+      background: var(--section-bg);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    p.generated-at {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    section.token-section {
+      margin: 32px 0;
+      padding: 24px;
+      background: var(--section-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: var(--shadow-card);
+    }
+
+    section.token-section > h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 16px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    section.token-section > h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 24px 0 12px 0;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* --- colours --------------------------------------------------------- */
+    ul.swatch-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: 12px;
+    }
+
+    li.swatch-row {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--card-bg);
+    }
+
+    .swatch {
+      width: 88px;
+      flex: 0 0 88px;
+      min-height: 88px;
+      border-right: 1px solid var(--border);
+    }
+
+    .swatch-meta {
+      flex: 1 1 auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .swatch-token {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .swatch-hex {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--fg);
+      background: var(--code-bg);
+      padding: 1px 6px;
+      border-radius: 3px;
+      align-self: flex-start;
+    }
+
+    .swatch-source,
+    .type-source {
+      font-size: 11px;
+      color: var(--muted);
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .prov {
+      font-size: 10px;
+      font-weight: 600;
+      align-self: flex-start;
+      padding: 1px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .prov-extracted {
+      background: var(--prov-extracted-bg);
+      color: var(--prov-extracted);
+    }
+
+    .prov-system-derived {
+      background: var(--prov-inferred-bg);
+      color: var(--prov-inferred);
+    }
+
+    /* --- typography ------------------------------------------------------ */
+    /* Rendering note above the family specimens: says whether the brand
+       faces are embedded in this file or loaded from Google Fonts (see the
+       BRAND FONTS note at the top of this file); the token value is the
+       contract. Unscoped on purpose — the styler emits it inside the family
+       specimens placeholder, which has no wrapper element of its own. */
+    .type-render-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 0 0 12px 0;
+    }
+
+    .type-specimen {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 16px;
+      align-items: baseline;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .type-specimen:last-child {
+      border-bottom: 0;
+    }
+
+    .type-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .type-meta .token-name {
+      color: var(--fg);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .type-meta .token-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--fg);
+      background: var(--code-bg);
+      padding: 1px 6px;
+      border-radius: 3px;
+      align-self: flex-start;
+      word-break: break-all;
+    }
+
+    .type-meta .prov {
+      margin-top: 4px;
+    }
+
+    .type-sample {
+      color: var(--fg);
+    }
+
+    /* --- effects: shadows ----------------------------------------------- */
+    .shadow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+      gap: 28px;
+      padding: 24px 4px 8px;
+    }
+
+    .shadow-card {
+      background: var(--card-bg);
+      border-radius: 6px;
+      padding: 24px 16px;
+      text-align: center;
+    }
+
+    .shadow-card .token-name {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .shadow-card .token-value {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      word-break: break-all;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .shadow-card .prov {
+      display: inline-block;
+    }
+
+    /* --- effects: motion ------------------------------------------------- */
+    .motion-row {
+      display: grid;
+      grid-template-columns: 200px 1fr 1fr;
+      gap: 16px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .motion-row:last-child {
+      border-bottom: 0;
+    }
+
+    .motion-track {
+      position: relative;
+      height: 24px;
+      background: var(--code-bg);
+      border-radius: 12px;
+    }
+
+    .motion-dot {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--fg);
+      animation-name: motion-demo;
+      animation-iteration-count: infinite;
+      animation-direction: alternate;
+    }
+
+    @keyframes motion-demo {
+      from { left: 4px; }
+      to   { left: calc(100% - 20px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .motion-dot {
+        animation: none;
+        left: 4px;
+      }
+    }
+
+    /* --- contrast -------------------------------------------------------- */
+    .contrast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+      gap: 16px;
+    }
+
+    .contrast-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .contrast-card .sample {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .contrast-meta {
+      margin-top: 12px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--meta-overlay-bg);
+      color: var(--fg);
+      padding: 4px 8px;
+      border-radius: 3px;
+    }
+
+    .contrast-ratio {
+      font-weight: 600;
+    }
+
+    .status-pass {
+      color: var(--prov-extracted);
+      font-weight: 600;
+    }
+
+    .status-fail {
+      color: var(--status-fail);
+      font-weight: 600;
+    }
+
+    .contrast-adjustments {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* --- standards (appended HTML) -------------------------------------- */
+    section.standards {
+      margin-top: 48px;
+      padding: 24px;
+      background: var(--section-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: var(--shadow-card);
+      line-height: 1.55;
+    }
+
+    section.standards > h2 {
+      font-size: 22px;
+      margin: 0 0 12px 0;
+    }
+
+    section.standards h3 {
+      font-size: 19px;
+      margin: 32px 0 10px 0;
+      color: var(--fg);
+    }
+
+    section.standards h4 {
+      font-size: 16px;
+      margin: 24px 0 8px 0;
+      color: var(--fg);
+      font-weight: 600;
+    }
+
+    section.standards p {
+      margin: 0 0 10px 0;
+      max-width: 72ch;
+    }
+
+    section.standards ul {
+      margin: 6px 0 10px 22px;
+      max-width: 72ch;
+    }
+
+    section.standards li {
+      margin: 6px 0;
+      overflow-wrap: anywhere;
+    }
+
+    section.standards blockquote {
+      margin: 8px 0 16px 0;
+      padding: 8px 12px;
+      border-left: 3px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--muted);
+      max-width: 72ch;
+      line-height: 1.6;
+    }
+
+    section.standards code,
+    section.standards kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--code-bg);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.92em;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* --- components section base scaffold ------------------------------- */
+    /* Per-component CSS (.cv-btn, .cv-input, etc.) is injected at the
+       COMPONENT_STYLES placeholder (end of this style block) from the catalogue. Only the section-level
+       layout lives here, mirroring .shadow-grid / .contrast-grid. */
+    section#components .components-intro {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 16px 0;
+    }
+    section#components .cv-family > h3 + p.cv-note { color: var(--muted); }
+
+    /* --- back-to-top link ----------------------------------------------- */
+    .back-to-top {
+      margin: 24px 0 0 0;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      text-align: right;
+      font-size: 12px;
+    }
+    .back-to-top a {
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .back-to-top a:hover,
+    .back-to-top a:focus-visible {
+      color: var(--fg);
+      text-decoration: underline;
+    }
+
+    /* --- responsive layout ---------------------------------------------- */
+    @media (max-width: 960px) {
+      main { padding: 24px 18px 56px; }
+    }
+
+    @media (max-width: 720px) {
+      main { padding: 20px 14px 48px; }
+
+      h1 { font-size: 24px; }
+
+      section.token-section,
+      section.standards { padding: 18px; margin: 24px 0; }
+
+      .type-specimen,
+      .motion-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        align-items: flex-start;
+      }
+
+      .motion-track { width: 100%; }
+
+      .cv-field { min-width: 0; width: 100%; }
+
+      .cv-row { padding: 12px; gap: 10px; }
+      .cv-state-grid { padding: 12px; }
+
+      /* Wide tables become horizontally scrollable rather than overflowing the page. */
+      section#components .cv-table {
+        display: block;
+        overflow-x: auto;
+        max-width: 100%;
+        white-space: nowrap;
+      }
+    }
+
+    @media (max-width: 480px) {
+      li.swatch-row { flex-direction: column; }
+      .swatch {
+        width: 100%;
+        flex: 0 0 56px;
+        min-height: 56px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    {{COMPONENT_STYLES}}
+  </style>
+</head>
+<body>
+
+{{TOKENS_JSON_BLOCKS}}
+
+<header class="brand-bar">
+  <div class="brand-bar-inner">
+    <a class="brand-bar-id" href="#top"><span class="brand-bar-mark" aria-hidden="true"></span><span class="brand-bar-name">{{BRAND_LABEL}}</span><span class="brand-bar-sub">Design system · {{MODE_LABEL}}</span></a>
+    <nav class="brand-bar-nav" aria-label="Sections">
+      <ul>
+        <li><a href="#colours">Colours</a></li>
+        <li><a class="brand-bar-menu-btn" href="#components">Components<svg class="brand-bar-menu-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <div id="brand-menu" class="brand-menu" popover="manual"><!-- COMPONENT_MENU --></div></li>
+        <li><a href="#typography">Typography</a></li>
+        <li><a href="#effects">Effects</a></li>
+        <li><a href="#contrast">Contrast</a></li>
+        <li><a href="#standards">Standards</a></li>
+      </ul>
+    </nav>{{MODE_SWITCH}}
+  </div>
+</header>
+
+<main>
+
+  <header class="doc-header">
+    <h1 id="top">Design System ({{MODE_LABEL}}) — {{BRAND_LABEL}}</h1>
+    <blockquote class="attribution">{{ATTRIBUTION_PARAGRAPH}}</blockquote>
+    <p class="generated-at">Generated: {{GENERATED_AT}}</p>
+{{PALETTE_TABS}}
+  </header>
+
+  <section id="colours" class="token-section">
+    <h2>Colours</h2>
+    <ul class="swatch-list">
+      {{COLOUR_SWATCHES}}
+    </ul>
+    <p class="back-to-top"><a href="#top">Back to top ↑</a></p>
+  </section>
+
+  <section id="components" class="token-section">
+    <h2>Components</h2>
+    <p class="components-intro">Common UI patterns rendered with the brand's tokens. The <strong>live demo</strong> for each family reacts to real <code>:hover</code>, <code>:focus</code>, <code>:active</code>, <code>:disabled</code>, and <code>:checked</code> in your browser. The <strong>states matrix</strong> below each demo shows every state side-by-side using forced-state classes — useful for screenshots and PDF export. Tabs use hidden radio buttons + <code>:checked</code>; the accordion and the modal use native <code>&lt;details&gt;</code> — a single-open accordion's sections share one <code>name</code>. A few families carry a small script for behaviour CSS alone cannot give. Edit <code>framework/agents/design-system-styler/data/component-catalogue.md</code> to add, remove, or tweak families.</p>
+    {{COMPONENT_SPECIMENS}}
+  </section>
+
+  <section id="typography" class="token-section">
+    <h2>Typography</h2>
+
+    <h3>Families</h3>
+    {{TYPE_FAMILY_SPECIMENS}}
+
+    <h3>Sizes</h3>
+    {{TYPE_SIZE_SPECIMENS}}
+
+    <h3>Line heights</h3>
+    {{TYPE_LH_SPECIMENS}}
+    <p class="back-to-top"><a href="#top">Back to top ↑</a></p>
+  </section>
+
+  <section id="effects" class="token-section">
+    <h2>Effects</h2>
+
+    <h3>Shadows</h3>
+    <div class="shadow-grid">
+      {{SHADOW_SPECIMENS}}
+    </div>
+
+    <h3>Motion</h3>
+    {{MOTION_SPECIMENS}}
+    <p class="back-to-top"><a href="#top">Back to top ↑</a></p>
+  </section>
+
+  <section id="contrast" class="token-section">
+    <h2>Contrast validation</h2>
+    <p style="font-size:12px;color:var(--muted);margin:0 0 16px 0;">WCAG AA validation for the four required text/background pairs (minimum 4.5:1 for normal body text). Auto-adjustment runs against the <code>text</code> and <code>text-muted</code> tokens until each pair passes.</p>
+    <div class="contrast-grid">
+      {{CONTRAST_PAIRS}}
+    </div>
+    <p class="contrast-adjustments"><strong>Adjustments:</strong> {{CONTRAST_ADJUSTMENTS}}</p>
+    <p class="back-to-top"><a href="#top">Back to top ↑</a></p>
+  </section>
+
+  {{STANDARDS_BLOCK}}
+
+</main>
+
+<style id="brand-font-faces">/* BRAND_FONT_FACES */</style>
+</body>
+</html>

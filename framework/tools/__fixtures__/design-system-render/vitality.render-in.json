@@ -1,0 +1,532 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-02",
+  "hue_source_mode": "light",
+  "files_to_write": [
+    "light",
+    "dark"
+  ],
+  "palettes": {
+    "default": {
+      "light": {
+        "tokens": {
+          "meta": {
+            "references": [
+              {
+                "kind": "url",
+                "ref": "https://www.vitalityglobal.com/",
+                "status": "used"
+              }
+            ],
+            "extraction_date": "2026-11-02",
+            "extraction_status": "success",
+            "css_source_type": "browser-aggregate",
+            "css_source_url": "https://www.vitalityglobal.com/",
+            "mode": "light",
+            "mode_choice": "both",
+            "hue_source": "extracted-light",
+            "primary": true,
+            "palette_option": null,
+            "brand_fonts": {
+              "families": [
+                {
+                  "role": "heading",
+                  "brand": "Montserrat",
+                  "loadable": "Montserrat",
+                  "param": "Montserrat",
+                  "status": "google-native",
+                  "delivery": "embedded",
+                  "evidence": "E1: fonts.googleapis.com/css2?family=Montserrat stylesheet loaded by https://www.vitalityglobal.com/; @font-face served from fonts.gstatic.com"
+                },
+                {
+                  "role": "body",
+                  "brand": "Montserrat",
+                  "loadable": "Montserrat",
+                  "param": "Montserrat",
+                  "status": "google-native",
+                  "delivery": "embedded",
+                  "evidence": "E1: fonts.googleapis.com/css2?family=Montserrat stylesheet loaded by https://www.vitalityglobal.com/; @font-face served from fonts.gstatic.com"
+                }
+              ],
+              "links": [],
+              "embedded_bytes": 108644
+            }
+          },
+          "colours": {
+            "primary": {
+              "hex": "#39292A",
+              "prov": "system-derived",
+              "source": "cascade fallback — primary = #39292A: brand-tinted neutral (no non-reserved extracted colour in real use)"
+            },
+            "secondary": {
+              "hex": "#605152",
+              "prov": "system-derived",
+              "source": "cascade fallback — secondary = #605152: brand-tinted neutral"
+            },
+            "accent": {
+              "hex": "#6C3E43",
+              "prov": "system-derived",
+              "source": "cascade fallback — accent = #6C3E43: brand-tinted neutral"
+            },
+            "background": {
+              "hex": "#FFFFFF",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.body.backgroundColor"
+            },
+            "surface": {
+              "hex": "#F7F2F2",
+              "prov": "system-derived",
+              "source": "neutral ladder"
+            },
+            "text": {
+              "hex": "#56575C",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.body.color"
+            },
+            "text_muted": {
+              "hex": "#6C6E80",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ --text-muted in :root"
+            },
+            "brand": {
+              "hex": "#F51C5E",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ --primary-pink in :root (reserved primary pick promoted to identity)"
+            },
+            "success": {
+              "hex": "#15803D",
+              "prov": "system-derived",
+              "source": "HOUSE_STATUS"
+            },
+            "warning": {
+              "hex": "#B45309",
+              "prov": "system-derived",
+              "source": "HOUSE_STATUS"
+            },
+            "error": {
+              "hex": "#B91C1C",
+              "prov": "system-derived",
+              "source": "HOUSE_STATUS"
+            },
+            "info": {
+              "hex": "#0369A1",
+              "prov": "system-derived",
+              "source": "HOUSE_STATUS"
+            }
+          },
+          "typography": {
+            "heading_family": {
+              "value": "'Montserrat', sans-serif",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.h1"
+            },
+            "heading_weight": {
+              "value": "500",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.h1"
+            },
+            "body_family": {
+              "value": "'Montserrat', sans-serif",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.body"
+            },
+            "body_weight": {
+              "value": "400",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.body"
+            },
+            "size_xs": {
+              "value": "0.6875rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_sm": {
+              "value": "0.8125rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_base": {
+              "value": "0.9375rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_lg": {
+              "value": "1rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_xl": {
+              "value": "1.125rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_2xl": {
+              "value": "1.375rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_3xl": {
+              "value": "1.625rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_4xl": {
+              "value": "2rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "lh_tight": {
+              "value": "1.2",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "lh_base": {
+              "value": "1.45",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "lh_loose": {
+              "value": "1.65",
+              "prov": "system-derived",
+              "source": "house default"
+            }
+          },
+          "effects": {
+            "shadow_sm": {
+              "value": "0 1px 2px 0 rgba(86, 87, 92, 0.05)",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "shadow_md": {
+              "value": "0 4px 6px -1px rgba(86, 87, 92, 0.08)",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "shadow_lg": {
+              "value": "0 10px 15px -3px rgba(86, 87, 92, 0.10)",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "transition_fast": {
+              "value": "100ms",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "transition_base": {
+              "value": "160ms",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "transition_slow": {
+              "value": "240ms",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "easing_standard": {
+              "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+              "prov": "system-derived",
+              "source": "house default"
+            }
+          }
+        },
+        "adjustments": [
+          "text_muted adjusted from #A7A9BC to #6C6E80 for 4.5:1 vs background and surface"
+        ]
+      },
+      "dark": {
+        "tokens": {
+          "meta": {
+            "references": [
+              {
+                "kind": "url",
+                "ref": "https://www.vitalityglobal.com/",
+                "status": "used"
+              }
+            ],
+            "extraction_date": "2026-11-02",
+            "extraction_status": "success",
+            "css_source_type": "browser-aggregate",
+            "css_source_url": "https://www.vitalityglobal.com/",
+            "mode": "dark",
+            "mode_choice": "both",
+            "hue_source": "extracted-light",
+            "primary": false,
+            "palette_option": null,
+            "brand_fonts": {
+              "families": [
+                {
+                  "role": "heading",
+                  "brand": "Montserrat",
+                  "loadable": "Montserrat",
+                  "param": "Montserrat",
+                  "status": "google-native",
+                  "delivery": "embedded",
+                  "evidence": "E1: fonts.googleapis.com/css2?family=Montserrat stylesheet loaded by https://www.vitalityglobal.com/; @font-face served from fonts.gstatic.com"
+                },
+                {
+                  "role": "body",
+                  "brand": "Montserrat",
+                  "loadable": "Montserrat",
+                  "param": "Montserrat",
+                  "status": "google-native",
+                  "delivery": "embedded",
+                  "evidence": "E1: fonts.googleapis.com/css2?family=Montserrat stylesheet loaded by https://www.vitalityglobal.com/; @font-face served from fonts.gstatic.com"
+                }
+              ],
+              "links": [],
+              "embedded_bytes": 108644
+            }
+          },
+          "colours": {
+            "primary": {
+              "hex": "#EED8DA",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light primary (#39292A)"
+            },
+            "secondary": {
+              "hex": "#47393A",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light secondary (#605152)"
+            },
+            "accent": {
+              "hex": "#8B5A5F",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light accent (#6C3E43)"
+            },
+            "background": {
+              "hex": "#140D0E",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light background (#FFFFFF)"
+            },
+            "surface": {
+              "hex": "#211819",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light surface (#F7F2F2)"
+            },
+            "text": {
+              "hex": "#F4ECED",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light text (#56575C)"
+            },
+            "text_muted": {
+              "hex": "#A49C9D",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light text_muted (#6C6E80)"
+            },
+            "brand": {
+              "hex": "#F51C5E",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ --primary-pink in :root (reserved primary pick promoted to identity)"
+            },
+            "success": {
+              "hex": "#15803D",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light success (#15803D)"
+            },
+            "warning": {
+              "hex": "#B45309",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light warning (#B45309)"
+            },
+            "error": {
+              "hex": "#C42A26",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light error (#B91C1C)"
+            },
+            "info": {
+              "hex": "#0A6CA4",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light info (#0369A1)"
+            }
+          },
+          "typography": {
+            "heading_family": {
+              "value": "'Montserrat', sans-serif",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.h1"
+            },
+            "heading_weight": {
+              "value": "500",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.h1"
+            },
+            "body_family": {
+              "value": "'Montserrat', sans-serif",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.body"
+            },
+            "body_weight": {
+              "value": "400",
+              "prov": "extracted",
+              "source": "https://www.vitalityglobal.com/ sampleElements.body"
+            },
+            "size_xs": {
+              "value": "0.6875rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_sm": {
+              "value": "0.8125rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_base": {
+              "value": "0.9375rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_lg": {
+              "value": "1rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_xl": {
+              "value": "1.125rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_2xl": {
+              "value": "1.375rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_3xl": {
+              "value": "1.625rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "size_4xl": {
+              "value": "2rem",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "lh_tight": {
+              "value": "1.2",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "lh_base": {
+              "value": "1.45",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "lh_loose": {
+              "value": "1.65",
+              "prov": "system-derived",
+              "source": "house default"
+            }
+          },
+          "effects": {
+            "shadow_sm": {
+              "value": "0 1px 2px 0 rgba(0, 0, 0, 0.10)",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light shadow_sm (0 1px 2px 0 rgba(86, 87, 92, 0.05))"
+            },
+            "shadow_md": {
+              "value": "0 4px 6px -1px rgba(0, 0, 0, 0.16)",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light shadow_md (0 4px 6px -1px rgba(86, 87, 92, 0.08))"
+            },
+            "shadow_lg": {
+              "value": "0 10px 15px -3px rgba(0, 0, 0, 0.20)",
+              "prov": "system-derived",
+              "source": "derived: dark variant of light shadow_lg (0 10px 15px -3px rgba(86, 87, 92, 0.10))"
+            },
+            "transition_fast": {
+              "value": "100ms",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "transition_base": {
+              "value": "160ms",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "transition_slow": {
+              "value": "240ms",
+              "prov": "system-derived",
+              "source": "house default"
+            },
+            "easing_standard": {
+              "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+              "prov": "system-derived",
+              "source": "house default"
+            }
+          }
+        },
+        "adjustments": [
+          "primary: neutral flip to L 0.9 (#39292A -> #EED8DA)",
+          "secondary: neutral flip to L 0.36 (#605152 -> #47393A)",
+          "secondary: tonal neutral, fill target not applied (1.58:1 vs surface)",
+          "accent: lightness moved for 3:1 vs surface (#6C3E43 -> #8B5A5F)",
+          "error: lightness moved for 3:1 vs surface (#B91C1C -> #C42A26)",
+          "info: lightness moved for 3:1 vs surface (#0369A1 -> #0A6CA4)"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "light": {
+      "on_colours": {
+        "primary": "#FCF7F7",
+        "secondary": "#FCF7F7",
+        "accent": "#FCF7F7",
+        "brand": "#1A1414",
+        "success": "#FCF7F7",
+        "warning": "#FCF7F7",
+        "error": "#FCF7F7",
+        "info": "#FCF7F7"
+      },
+      "contrast": {
+        "text_on_background": {
+          "ratio": 7.21,
+          "status": "Pass"
+        },
+        "text_on_surface": {
+          "ratio": 6.5,
+          "status": "Pass"
+        },
+        "text_muted_on_background": {
+          "ratio": 5.02,
+          "status": "Pass"
+        },
+        "text_muted_on_surface": {
+          "ratio": 4.53,
+          "status": "Pass"
+        },
+        "adjustments": "text_muted adjusted from #A7A9BC to #6C6E80 for 4.5:1 vs background and surface"
+      }
+    },
+    "dark": {
+      "on_colours": {
+        "primary": "#1A1414",
+        "secondary": "#FCF7F7",
+        "accent": "#FCF7F7",
+        "brand": "#1A1414",
+        "success": "#FCF7F7",
+        "warning": "#FCF7F7",
+        "error": "#FCF7F7",
+        "info": "#FCF7F7"
+      },
+      "contrast": {
+        "text_on_background": {
+          "ratio": 16.52,
+          "status": "Pass"
+        },
+        "text_on_surface": {
+          "ratio": 14.94,
+          "status": "Pass"
+        },
+        "text_muted_on_background": {
+          "ratio": 7.15,
+          "status": "Pass"
+        },
+        "text_muted_on_surface": {
+          "ratio": 6.47,
+          "status": "Pass"
+        },
+        "adjustments": "primary: neutral flip to L 0.9 (#39292A -> #EED8DA); secondary: neutral flip to L 0.36 (#605152 -> #47393A); secondary: tonal neutral, fill target not applied (1.58:1 vs surface); accent: lightness moved for 3:1 vs surface (#6C3E43 -> #8B5A5F); error: lightness moved for 3:1 vs surface (#B91C1C -> #C42A26); info: lightness moved for 3:1 vs surface (#0369A1 -> #0A6CA4)"
+      }
+    }
+  }
+}

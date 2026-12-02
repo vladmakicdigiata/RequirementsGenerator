@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-06T00:00:00Z",
+  "target": null,
+  "rows": [
+    { "filename": "brief.md", "tier": "Native-text", "sha256": "1111111111111111111111111111111111111111111111111111111111111111", "conversions_applied": "none", "original_path": "documentation/brief.md", "converted_sibling": null },
+    { "filename": "auth-api.yaml", "tier": "Native-text", "sha256": "2222222222222222222222222222222222222222222222222222222222222222", "conversions_applied": "none", "original_path": "documentation/auth-api.yaml", "converted_sibling": null },
+    { "filename": "api.yaml", "tier": "Native-text", "sha256": "3333333333333333333333333333333333333333333333333333333333333333", "conversions_applied": "none", "original_path": "documentation/api.yaml", "converted_sibling": null },
+    { "filename": "crlf-notes.txt", "tier": "Native-text", "sha256": "4444444444444444444444444444444444444444444444444444444444444444", "conversions_applied": "none", "original_path": "documentation/crlf-notes.txt", "converted_sibling": null },
+    { "filename": "diagram.vsdx", "tier": "Unsupported", "sha256": "5555555555555555555555555555555555555555555555555555555555555555", "conversions_applied": "unsupported-format", "original_path": "documentation/diagram.vsdx", "converted_sibling": null }
+  ]
+}

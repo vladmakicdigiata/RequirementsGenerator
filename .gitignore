@@ -1,0 +1,41 @@
+**/.claude/settings.local.json
+
+# ruflo (claude-flow / ruv-swarm) — meta-tool used only to generate the framework.
+# The framework itself must remain ruflo-free; these paths are ignored so the
+# framework can be checked out and used without any ruflo install or runtime.
+.claude-flow/
+.claude/agents/
+.claude/helpers/
+.claude/skills/
+.claude/commands/analysis/
+.claude/commands/automation/
+.claude/commands/github/
+.claude/commands/hooks/
+.claude/commands/monitoring/
+.claude/commands/optimization/
+.claude/commands/sparc/
+.claude/commands/claude-flow-*.md
+.superpowers
+
+# local-only implementation plans — not checked in
+plans/
+
+# prototype app — source is tracked; only per-machine build/runtime artefacts are ignored
+prototypes/node_modules/
+prototypes/.next/
+
+# python bytecode — build residue, regenerated on every run
+__pycache__/
+*.pyc
+
+# /export-requirements amendment fold — transient intermediate, deleted at the end of each run
+generated-docs/export-requirements/.folded-source.md
+
+# /review-inputs ADVERSARIAL worker input + worker payload files — transient intermediates, deleted at the end of each run
+generated-docs/review-inputs/ADVERSARIAL/.worker-input.md
+generated-docs/review-inputs/ADVERSARIAL/.worker-out-*.json
+# /review-inputs COMPLETENESS-REVIEW findings JSON — transient intermediate, deleted at Accept
+generated-docs/review-inputs/COMPLETENESS-REVIEW/.findings.json
+
+# Playwright MCP per-call page snapshots + console logs — session scratch, never an output
+.playwright-mcp/

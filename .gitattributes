@@ -1,0 +1,6 @@
+# Emitted verbatim by /design-system step-06; its checks assume LF.
+framework/assets/template-design-system.html text eol=lf
+framework/assets/design-system-standards.html text eol=lf
+framework/agents/design-system-styler/data/component-catalogue.md text eol=lf
+# The CRLF fixture must keep CRLF on every platform (completeness-review gate-4 test).
+framework/tools/__fixtures__/completeness-review/documentation/crlf-notes.txt -text

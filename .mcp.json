@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "markitdown-mcp": {
+      "command": "markitdown-mcp",
+      "args": [],
+      "type": "stdio"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.76",
+        "--browser",
+        "chrome"
+      ],
+      "env": {}
+    }
+  }
+}

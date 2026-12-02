@@ -1,0 +1,128 @@
+{
+  "schema": "completeness-findings/1",
+  "title": "Completeness Review (inputs-side) — Fixture",
+  "domain": "Invoice approval",
+  "plain_summary": "This is a fixture completeness review. It found 4 gaps, 1 of them a Blocker, so the verdict is BLOCKED. Send the questions to the client.",
+  "coverage": {
+    "1": {
+      "brief.md": "PARTIAL",
+      "auth-api.yaml": "PARTIAL",
+      "api.yaml": "PARTIAL",
+      "crlf-notes.txt": "PARTIAL"
+    },
+    "2": {
+      "brief.md": "COVERED",
+      "auth-api.yaml": "COVERED",
+      "api.yaml": "COVERED",
+      "crlf-notes.txt": "COVERED"
+    },
+    "3": {
+      "brief.md": "ABSENT",
+      "auth-api.yaml": "ABSENT",
+      "api.yaml": "ABSENT",
+      "crlf-notes.txt": "ABSENT"
+    },
+    "4": {
+      "brief.md": "COVERED",
+      "auth-api.yaml": "COVERED",
+      "api.yaml": "COVERED",
+      "crlf-notes.txt": "OUT-OF-SCOPE-EXPLICIT"
+    },
+    "5": {
+      "brief.md": "PARTIAL",
+      "auth-api.yaml": "PARTIAL",
+      "api.yaml": "PARTIAL",
+      "crlf-notes.txt": "PARTIAL"
+    },
+    "6": {
+      "brief.md": "ABSENT",
+      "auth-api.yaml": "ABSENT",
+      "api.yaml": "ABSENT",
+      "crlf-notes.txt": "ABSENT"
+    },
+    "7": {
+      "brief.md": "PARTIAL",
+      "auth-api.yaml": "PARTIAL",
+      "api.yaml": "PARTIAL",
+      "crlf-notes.txt": "PARTIAL"
+    },
+    "8": {
+      "brief.md": "COVERED",
+      "auth-api.yaml": "COVERED",
+      "api.yaml": "COVERED",
+      "crlf-notes.txt": "COVERED"
+    },
+    "9": {
+      "brief.md": "ABSENT",
+      "auth-api.yaml": "ABSENT",
+      "api.yaml": "ABSENT",
+      "crlf-notes.txt": "ABSENT"
+    },
+    "10": {
+      "brief.md": "COVERED",
+      "auth-api.yaml": "COVERED",
+      "api.yaml": "COVERED",
+      "crlf-notes.txt": "COVERED"
+    }
+  },
+  "justifications": {
+    "2": "Dimension 2 is addressed in brief.md, which states the approval route. The auth-api.yaml file adds the login contract. No further gap was found on this dimension across the four sources.",
+    "5": "Dimension 5 is addressed in brief.md, which states the approval route. The auth-api.yaml file adds the login contract. No further gap was found on this dimension across the four sources.",
+    "6": "Dimension 6 is addressed in brief.md, which states the approval route. The auth-api.yaml file adds the login contract. No further gap was found on this dimension across the four sources.",
+    "7": "Dimension 7 is addressed in brief.md, which states the approval route. The auth-api.yaml file adds the login contract. No further gap was found on this dimension across the four sources.",
+    "8": "Dimension 8 is addressed in brief.md, which states the approval route. The auth-api.yaml file adds the login contract. No further gap was found on this dimension across the four sources.",
+    "9": "Dimension 9 is addressed in brief.md, which states the approval route. The auth-api.yaml file adds the login contract. No further gap was found on this dimension across the four sources.",
+    "10": "Dimension 10 is addressed in brief.md, which states the approval route. The auth-api.yaml file adds the login contract. No further gap was found on this dimension across the four sources."
+  },
+  "findings": [
+    {
+      "dims": [
+        3
+      ],
+      "severity": "Major",
+      "disposition": "Needs-Clarification",
+      "location": "brief.md",
+      "evidence": "Invoices carry a number, a supplier and an amount.",
+      "authority": "Volere §7; IEEE 29148 §6.4.3; BABOK §10.10; Wiegers gap #4",
+      "problem": "The Invoice entity lists three fields but no lifecycle states or identity rule.",
+      "question": "Which lifecycle states does an invoice pass through, per brief.md?"
+    },
+    {
+      "dims": [
+        1,
+        3
+      ],
+      "severity": "Blocker",
+      "disposition": "Needs-Clarification",
+      "location": "corpus-wide",
+      "evidence": "(no mention in consumed corpus)",
+      "authority": "IEEE 29148 §5.2.4 item 1; BABOK §10.43",
+      "problem": "No first-hand voice from the Approver role, and no Approver entity fields.",
+      "question": "Who speaks for the Approver role that auth-api.yaml authenticates?"
+    },
+    {
+      "dims": [
+        1
+      ],
+      "severity": "Minor",
+      "disposition": "Standard-Rule-Applies",
+      "location": "corpus-wide",
+      "evidence": "(no mention in consumed corpus)",
+      "authority": "IEEE 29148 §5.2.4 item 1; GR-01",
+      "problem": "Viewer-role action hiding is not stated.",
+      "question": "(not applicable — disposition resolves via standard rule)"
+    },
+    {
+      "dims": [
+        4
+      ],
+      "severity": "Major",
+      "disposition": "Out-of-Scope",
+      "location": "crlf-notes.txt",
+      "evidence": "line one\nline two",
+      "authority": "IEEE 29148 §6.4.2.3 item 5; crlf-notes.txt",
+      "problem": "The notes defer the failure paths.",
+      "question": "(not applicable — explicit out-of-scope)"
+    }
+  ]
+}

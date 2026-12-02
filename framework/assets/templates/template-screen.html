@@ -1,0 +1,97 @@
+<!--
+ROLE: asset (cross-pipeline template — DS-agnostic).
+Used by: framework/agents/wireframe-variant-generator.md as the base scaffold for
+        each per-screen file under wireframes/<scope-slug>/<VARIANT>/screen-NN-*.html.
+Future: framework/agents/prototype-variant-generator.md may consume the same
+        scaffold, injecting the consumer DS path instead of wireframe-ds.css.
+
+Slots (filled by the variant-generator at render time):
+  {{DS_PATH}}                — relative href to the per-variant DS (typically "wireframe-ds.css").
+  {{SCOPE_SLUG}}             — kebab-case scope slug (e.g. "file-upload-flow"). Used in chrome.
+  {{VARIANT_ID}}             — kebab-case variant ID (e.g. "POWER-DENSE"). Used in chrome + role-switcher.
+  {{SCREEN_ID}}              — stable blueprint screen ID (e.g. "S-02").
+  {{SCREEN_SLUG}}            — kebab-case screen slug (e.g. "file-picker").
+  {{SCREEN_INTENT}}          — short intent string from blueprint (e.g. "File picker with inline validation").
+  {{SCREEN_SOURCES}}         — comma-separated requirement IDs traced into this screen (e.g. "F-01,F-02,UI-03").
+  {{PERSONA_BINDING}}        — variant's bound persona name (e.g. "Importer").
+  {{POSITION_TAGLINE}}       — plain-English position labels joined with " · " (e.g. "Dense · Speed-leaning").
+                               Composed by the variant-generator from variant-position.json's non-neutral
+                               dimension_positions using framework/assets/wireframes/position-vocabulary.md.
+                               **MUST NOT contain dimension notation (D1+1, density-focus: +2) or
+                               pattern-catalogue IDs (table.compact). Plain English only.**
+  {{CROSS_SCREEN_NAV}}       — full <nav> markup for prev/next within this variant's flow.
+                               All links carry target="_blank" rel="noopener" so the consultant can
+                               open them in adjacent tabs without losing the current view.
+  {{CROSS_VARIANT_NAV}}      — full <nav> markup for switching to this same screen in other variants.
+                               Links to ../<OTHER_VARIANT_ID>/screen-NN-*.html with target="_blank"
+                               rel="noopener". This is the on-screen path to side-by-side compare.
+  {{PRIMARY_PATTERN_HTML}}   — fully-rendered HTML for this screen's primary slot pattern (composed by the variant-generator from a catalogue entry).
+  {{SECONDARY_PATTERN_HTML}} — concatenated HTML for any secondary patterns (validation messages, tooltips, modals, banners). May be empty.
+  {{STATES_RENDERED}}        — pipe-separated names of states rendered visually on this screen (e.g. "default | file-selected | validating | error-invalid-format").
+  {{TRADE_OFF_MATRIX_HREF}}  — relative href to wireframes/<scope-slug>/index.html#trade-off-matrix (rendered with target="_blank" so opening doesn't lose the screen). The standalone comparison.html has been removed; the matrix lives in the index page's §4.
+  {{SET_INDEX_HREF}}         — relative href back to wireframes/<scope-slug>/index.html (the scope landing; no target="_blank" since this is back-navigation, opening in same tab is the natural behaviour).
+
+Every interactive element rendered into {{PRIMARY_PATTERN_HTML}} or
+{{SECONDARY_PATTERN_HTML}} carries a data-src="<id1>,<id2>,..." attribute
+naming the requirement IDs it satisfies. The variant-generator enforces this
+in its per-screen self-validation (no orphan elements, no fabricated IDs).
+
+Additionally, every **data-bound element** (form documentation/select/textarea, table
+column header rendering an entity field, detail-list term/value pair, status
+chip showing an entity value) carries a data-prop="<Shape>.<Field>" or
+data-prop="F-NN:ParamName" attribute naming the object-property it renders.
+Every data-prop value must resolve to an entry in the blueprint's per-screen
+Properties closed set; fabricated property references are a self-validation
+FAIL at step 6 (e.g. data-prop="FileSetting.AccountingPeriod" when the
+blueprint declares only `F-05:FileSettingId, F-05:FileSettingName,
+F-05:FileName`). UI-only controls (search inputs, sort toggles, pagination
+chrome, filter chips, expand/collapse toggles, save/cancel buttons, progress
+indicators, drag-and-drop dropzones) are exempt from the data-prop contract.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{{SCREEN_ID}} {{SCREEN_INTENT}} — {{VARIANT_ID}} — {{SCOPE_SLUG}}</title>
+  <link rel="stylesheet" href="{{DS_PATH}}" />
+  <meta name="wf-scope-slug" content="{{SCOPE_SLUG}}" />
+  <meta name="wf-variant-id" content="{{VARIANT_ID}}" />
+  <meta name="wf-screen-id" content="{{SCREEN_ID}}" />
+  <meta name="wf-screen-sources" content="{{SCREEN_SOURCES}}" />
+  <meta name="wf-persona-binding" content="{{PERSONA_BINDING}}" />
+  <meta name="wf-states-rendered" content="{{STATES_RENDERED}}" />
+</head>
+<body>
+  <header class="wf-chrome" data-src="{{SCREEN_SOURCES}}">
+    <strong>{{SCREEN_ID}} · {{SCREEN_INTENT}}</strong>
+    <span class="wf-help">{{VARIANT_ID}} · {{POSITION_TAGLINE}} · for {{PERSONA_BINDING}}</span>
+    <nav aria-label="Within-variant flow">
+      {{CROSS_SCREEN_NAV}}
+    </nav>
+    <nav aria-label="Across variants" class="wf-role-switcher">
+      {{CROSS_VARIANT_NAV}}
+    </nav>
+    <span style="margin-left: auto;">
+      <a href="{{SET_INDEX_HREF}}" class="wf-btn">Back to index</a>
+      <a href="{{TRADE_OFF_MATRIX_HREF}}" class="wf-btn" target="_blank" rel="noopener">Trade-off matrix</a>
+    </span>
+  </header>
+
+  <main class="wf-shell" style="max-width: 1100px; margin: 0 auto; padding: 0 16px;">
+    <h1 data-src="{{SCREEN_SOURCES}}">{{SCREEN_INTENT}}</h1>
+
+    <section class="wf-section" aria-labelledby="primary-region-label">
+      <h2 id="primary-region-label" class="visually-hidden" style="position:absolute; left:-9999px;">Primary content</h2>
+      {{PRIMARY_PATTERN_HTML}}
+    </section>
+
+    {{SECONDARY_PATTERN_HTML}}
+  </main>
+
+  <footer class="wf-chrome" style="margin-top: 32px;">
+    <span class="wf-help">
+      States rendered on this screen: <code>{{STATES_RENDERED}}</code>
+    </span>
+  </footer>
+</body>
+</html>
